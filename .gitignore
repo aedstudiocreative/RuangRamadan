@@ -1,4 +1,18 @@
 node_modules/
-www/
-android/
+build/
+dist/
+coverage/
 .DS_Store
+*.log
+.env*
+!.env.example
+
+# Android signing secrets — NEVER commit keystores or passwords
+*.keystore
+*.jks
+signing.keystore
+release.keystore
+keystore.properties
+android/app/signing.keystore
+android/app/release.keystore
+android/local.properties

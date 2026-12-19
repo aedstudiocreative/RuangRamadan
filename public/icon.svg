@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14443f"/>
+      <stop offset="55%" stop-color="#0b2829"/>
+      <stop offset="100%" stop-color="#071718"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#93e5ce" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#93e5ce" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0dfab"/>
+      <stop offset="100%" stop-color="#c9a55c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="256" cy="220" r="200" fill="url(#glow)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#93e5ce" stroke-opacity="0.22" stroke-width="3"/>
+  <!-- Minimalist Islamic arch & mosque dome silhouette -->
+  <path d="M132 390V278c0-26 24-44 48-56 12-48 44-78 76-94 32 16 64 46 76 94 24 12 48 30 48 56v112Z" fill="#0f3431" stroke="#93e5ce" stroke-opacity="0.55" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M214 390v-76a42 42 0 0 1 84 0v76" fill="#071718" stroke="#93e5ce" stroke-opacity="0.4" stroke-width="6"/>
+  <!-- Crescent moon & star -->
+  <path d="M294 116a54 54 0 1 0 38 92 44 44 0 1 1-38-92Z" fill="url(#gold)"/>
+  <path d="m326 112 5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#f0dfab"/>
+  <line x1="108" y1="392" x2="404" y2="392" stroke="#ddc68e" stroke-width="8" stroke-linecap="round" stroke-opacity="0.8"/>
+</svg>

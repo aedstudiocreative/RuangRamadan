@@ -1,0 +1,720 @@
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {App as CapApp} from '@capacitor/app';
+import {WifiOff} from 'lucide-react';
+import {
+  HabitItem,
+  LocationState,
+  MealPlans,
+  NavTab,
+  NotifiablePrayerKey,
+  NotificationSettings,
+  PrayerCity,
+  ThemeMode,
+} from './types/ramadan';
+import {
+  DEFAULT_HABITS,
+  DEFAULT_MEALS,
+  getCalendarInfo,
+  getLocalISODate,
+} from './data/dailyContent';
+import {
+  detectGPSLocation,
+  fetchMonthlySchedule,
+  findDefaultJakartaCity,
+  getSavedLocation,
+  getTimezoneAbbr,
+  loadCities,
+  MonthlyScheduleResult,
+  saveLocation,
+} from './services/prayerService';
+import {
+  dispatchPrayerNotification,
+  getNotificationPermission,
+  getNotificationSettings,
+  isNativeAndroidApp,
+  playFullAdzan,
+  playReminderChime,
+  requestNotificationPermission,
+  saveNotificationSettings,
+  stopAdzanAudio,
+  subscribeAdzanState,
+  syncNativeAdzanAlarms,
+  syncNativeStatusBar,
+} from './services/notificationService';
+import {useClockAndCountdown} from './hooks/useClockAndCountdown';
+import {usePWAInstall} from './hooks/usePWAInstall';
+import {useOnlineStatus} from './hooks/useOnlineStatus';
+import {Atmosphere} from './components/Atmosphere';
+import {Sidebar} from './components/Sidebar';
+import {BottomNav} from './components/BottomNav';
+import {TopBar} from './components/TopBar';
+import {HomeView} from './components/HomeView';
+import {ScheduleView} from './components/ScheduleView';
+import {DoaView} from './components/DoaView';
+import {QuranView} from './components/QuranView';
+import {MurotalView} from './components/MurotalView';
+import {WidgetView} from './components/WidgetView';
+import {FloatingMiniWidget} from './components/FloatingMiniWidget';
+import {QiblaDialog} from './components/QiblaDialog';
+import {AboutDialog} from './components/AboutDialog';
+import {DedicationDialog} from './components/DedicationDialog';
+import {ExitConfirmDialog} from './components/ExitConfirmDialog';
+
+const THEME_KEY = 'ruang-ramadan-theme';
+const HABITS_KEY = 'ruang-ramadan-habits-v1';
+const MEALS_KEY = 'ruang-ramadan-meals-v1';
+const VALID_TABS: NavTab[] = ['beranda', 'jadwal', 'doa', 'quran', 'murotal', 'widget'];
+
+function readInitialTab(): NavTab {
+  const hash = window.location.hash.replace(/^#/, '') as NavTab;
+  return VALID_TABS.includes(hash) ? hash : 'beranda';
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [activeTab, setActiveTab] = useState<NavTab>(readInitialTab);
+  const [qiblaOpen, setQiblaOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [dedicationOpen, setDedicationOpen] = useState(false);
+  const [miniWidgetOpen, setMiniWidgetOpen] = useState(false);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  const [location, setLocation] = useState<LocationState>(() => getSavedLocation());
+  const [cities, setCities] = useState<PrayerCity[]>([]);
+  const [scheduleResult, setScheduleResult] = useState<MonthlyScheduleResult | null>(null);
+  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [scheduleError, setScheduleError] = useState('');
+  const [gpsLoading, setGpsLoading] = useState(false);
+
+  const [notifSettings, setNotifSettings] = useState<NotificationSettings>(() =>
+    getNotificationSettings()
+  );
+  const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(
+    () => getNotificationPermission()
+  );
+  const [adzanPlaying, setAdzanPlaying] = useState(false);
+  const [nativeAlarmCount, setNativeAlarmCount] = useState(0);
+  const isNativeAndroid = useMemo(() => isNativeAndroidApp(), []);
+  const currentYear = new Date().getFullYear();
+
+  useEffect(() => subscribeAdzanState(setAdzanPlaying), []);
+
+  // Keep latest UI state accessible to the native Android backButton listener
+  const navStateRef = useRef({
+    activeTab,
+    qiblaOpen,
+    aboutOpen,
+    dedicationOpen,
+    iosGuideOpen,
+    exitConfirmOpen,
+    miniWidgetOpen,
+  });
+  useEffect(() => {
+    navStateRef.current = {
+      activeTab,
+      qiblaOpen,
+      aboutOpen,
+      dedicationOpen,
+      iosGuideOpen,
+      exitConfirmOpen,
+      miniWidgetOpen,
+    };
+  }, [activeTab, qiblaOpen, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
+
+  // Android hardware / gesture back button handler
+  useEffect(() => {
+    if (!isNativeAndroid) return;
+    let listenerHandle: {remove: () => Promise<void>} | null = null;
+    CapApp.addListener('backButton', () => {
+      const s = navStateRef.current;
+      if (s.exitConfirmOpen) {
+        setExitConfirmOpen(false);
+        return;
+      }
+      if (s.aboutOpen) {
+        setAboutOpen(false);
+        return;
+      }
+      if (s.qiblaOpen) {
+        setQiblaOpen(false);
+        return;
+      }
+      if (s.dedicationOpen) {
+        setDedicationOpen(false);
+        return;
+      }
+      if (s.iosGuideOpen) {
+        setIosGuideOpen(false);
+        return;
+      }
+      if (s.miniWidgetOpen) {
+        setMiniWidgetOpen(false);
+        return;
+      }
+      if (s.activeTab !== 'beranda') {
+        setActiveTab('beranda');
+        window.history.replaceState(null, '', '#beranda');
+        window.scrollTo({top: 0, behavior: 'smooth'});
+        return;
+      }
+      setExitConfirmOpen(true);
+    })
+      .then((handle) => {
+        listenerHandle = handle;
+      })
+      .catch(() => {});
+
+    return () => {
+      listenerHandle?.remove().catch(() => {});
+    };
+  }, [isNativeAndroid]);
+
+  // Escape key closes open dialogs on desktop
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (exitConfirmOpen) setExitConfirmOpen(false);
+      else if (aboutOpen) setAboutOpen(false);
+      else if (qiblaOpen) setQiblaOpen(false);
+      else if (dedicationOpen) setDedicationOpen(false);
+      else if (iosGuideOpen) setIosGuideOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exitConfirmOpen, aboutOpen, qiblaOpen, dedicationOpen, iosGuideOpen]);
+
+  const [habits, setHabits] = useState<HabitItem[]>(() => {
+    try {
+      const todayKey = getLocalISODate(new Date());
+      const raw = localStorage.getItem(HABITS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.date === todayKey && Array.isArray(parsed.items)) {
+          return parsed.items;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_HABITS;
+  });
+
+  const [meals, setMeals] = useState<MealPlans>(() => {
+    try {
+      const raw = localStorage.getItem(MEALS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as MealPlans;
+        if (Array.isArray(parsed?.sahur) && Array.isArray(parsed?.buka)) {
+          return parsed;
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_MEALS;
+  });
+
+  const [toastMsg, setToastMsg] = useState('');
+  const toastTimerRef = useRef<number | null>(null);
+
+  const isOnline = useOnlineStatus();
+  const {isInstallable, isInstalled, isIOS, install} = usePWAInstall();
+
+  const showToast = useCallback((message: string) => {
+    setToastMsg(message);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(''), 3200);
+  }, []);
+
+  const handleConfirmExit = useCallback(() => {
+    setExitConfirmOpen(false);
+    if (isNativeAndroid) {
+      CapApp.exitApp().catch(() => {});
+    } else {
+      showToast('Di APK Android, tombol ini akan menutup aplikasi.');
+    }
+  }, [isNativeAndroid, showToast]);
+
+  // Sync theme to DOM root for both semantic CSS vars and Tailwind v4 dark: variant
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = theme;
+    root.classList.toggle('dark', theme === 'dark');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'light' ? '#f6faf9' : '#071718');
+    }
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+    syncNativeStatusBar(theme);
+  }, [theme]);
+
+  // Sync hash navigation
+  useEffect(() => {
+    const onHash = () => setActiveTab(readInitialTab());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const navigate = useCallback((tab: NavTab) => {
+    setActiveTab(tab);
+    window.history.replaceState(null, '', `#${tab}`);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }, []);
+
+  // Persist habits & meals
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        HABITS_KEY,
+        JSON.stringify({date: getLocalISODate(new Date()), items: habits})
+      );
+    } catch {
+      // ignore
+    }
+  }, [habits]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MEALS_KEY, JSON.stringify(meals));
+    } catch {
+      // ignore
+    }
+  }, [meals]);
+
+  // Load city list & resolve default Jakarta ID accurately
+  useEffect(() => {
+    let active = true;
+    loadCities().then((list) => {
+      if (!active) return;
+      setCities(list);
+      if (location.mode === 'city' && (!location.cityId || !list.some((c) => c.id === location.cityId))) {
+        const def = findDefaultJakartaCity(list);
+        if (def) {
+          const updated: LocationState = {
+            mode: 'city',
+            label: def.lokasi,
+            sublabel: 'Kemenag RI · WIB',
+            timezone: 'Asia/Jakarta',
+            cityId: def.id,
+          };
+          setLocation(updated);
+          saveLocation(updated);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Fetch monthly prayer schedule whenever location changes
+  const refreshSchedule = useCallback(async (targetLoc: LocationState = location) => {
+    setScheduleLoading(true);
+    setScheduleError('');
+    try {
+      const result = await fetchMonthlySchedule(targetLoc, new Date());
+      setScheduleResult(result);
+    } catch (err) {
+      setScheduleError((err as Error).message || 'Gagal memuat jadwal sholat.');
+    } finally {
+      setScheduleLoading(false);
+    }
+  }, [location]);
+
+  useEffect(() => {
+    refreshSchedule(location);
+  }, [location, refreshSchedule]);
+
+  const calendarInfo = useMemo(() => getCalendarInfo(new Date(), location.timezone), [location.timezone]);
+
+  const todaySchedule = useMemo(() => {
+    if (!scheduleResult || scheduleResult.days.length === 0) return null;
+    const todayISO = getLocalISODate(new Date(), location.timezone);
+    return scheduleResult.days.find((d) => d.dateISO === todayISO) || scheduleResult.days[0];
+  }, [scheduleResult, location.timezone]);
+
+  const countdown = useClockAndCountdown(todaySchedule, location.timezone);
+
+  // Sync native Android exact background Adzan alarms whenever schedule or settings change
+  useEffect(() => {
+    if (!isNativeAndroid || !scheduleResult) return;
+    syncNativeAdzanAlarms(scheduleResult.days, notifSettings, location.label).then(setNativeAlarmCount);
+  }, [isNativeAndroid, scheduleResult, notifSettings, location.label]);
+
+  // Real-time prayer notification scheduler (Web / foreground)
+  useEffect(() => {
+    if (!notifSettings.enabled || !todaySchedule || isNativeAndroid) return;
+    const keys: NotifiablePrayerKey[] = ['imsak', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+
+    for (const key of keys) {
+      if (!notifSettings.prayers[key]) continue;
+      const t = todaySchedule[key];
+      const match = t.match(/^(\d{2}):(\d{2})$/);
+      if (!match) continue;
+      const targetSec = Number(match[1]) * 3600 + Number(match[2]) * 60;
+      const triggerSec = targetSec - notifSettings.leadMinutes * 60;
+      const diff = countdown.currentSeconds - triggerSec;
+      if (diff >= 0 && diff < 3) {
+        const dedupeKey = `${todaySchedule.dateISO}-${key}-${notifSettings.leadMinutes}`;
+        dispatchPrayerNotification(
+          key,
+          t,
+          notifSettings.leadMinutes,
+          location.label,
+          notifSettings.soundEnabled,
+          notifSettings.volume,
+          notifSettings.adzanMode,
+          notifSettings.adzanTrack,
+          dedupeKey
+        ).then((sent) => {
+          if (sent) {
+            showToast(
+              notifSettings.leadMinutes === 0
+                ? `Waktu ${key} telah tiba (${t})`
+                : `${notifSettings.leadMinutes} menit menuju ${key} (${t})`
+            );
+          }
+        });
+      }
+    }
+  }, [countdown.currentSeconds, notifSettings, todaySchedule, location.label, isNativeAndroid, showToast]);
+
+  const handleDetectGPS = async () => {
+    setGpsLoading(true);
+    try {
+      const gpsLoc = await detectGPSLocation();
+      setLocation(gpsLoc);
+      showToast(`Lokasi terdeteksi: ${gpsLoc.label}`);
+    } catch (err) {
+      showToast((err as Error).message || 'Gagal mendeteksi lokasi GPS.');
+    } finally {
+      setGpsLoading(false);
+    }
+  };
+
+  const handleSelectCity = (city: PrayerCity) => {
+    const label = city.lokasi;
+    // Basic Indonesia timezone inference from province keywords or city names
+    let tz = 'Asia/Jakarta';
+    if (/BALI|MAKASSAR|DENPASAR|MATARAM|KUPANG|BANJARMASIN|BALIKPAPAN|SAMARINDA|MANADO|PALU|KENDARI|GORONTALO|TARAKAN|MAMUJU/.test(label)) {
+      tz = 'Asia/Makassar';
+    } else if (/AMBON|JAYAPURA|SORONG|TERNATE|TIDORE|MANOKWARI|TIMIKA|MERAUKE|MALUKU|PAPUA/.test(label)) {
+      tz = 'Asia/Jayapura';
+    }
+    const next: LocationState = {
+      mode: 'city',
+      label,
+      sublabel: `Kemenag RI · ${getTimezoneAbbr(tz)}`,
+      timezone: tz,
+      cityId: city.id,
+    };
+    setLocation(next);
+    saveLocation(next);
+    showToast(`Jadwal diperbarui ke ${label}`);
+  };
+
+  const handleUpdateNotifSettings = (next: NotificationSettings) => {
+    setNotifSettings(next);
+    saveNotificationSettings(next);
+  };
+
+  const handleRequestNotifPermission = async () => {
+    const res = await requestNotificationPermission();
+    setNotifPermission(res);
+    if (res === 'granted') {
+      showToast('Izin notifikasi sholat diaktifkan.');
+    } else if (res === 'denied') {
+      showToast('Izin notifikasi ditolak browser. Nada pengingat tetap berfungsi.');
+    }
+  };
+
+  const handleTestSound = () => {
+    if (notifSettings.adzanMode === 'full') {
+      playFullAdzan(notifSettings.adzanTrack, notifSettings.volume, 'maghrib');
+      showToast('Memutar rekaman adzan penuh...');
+    } else {
+      playReminderChime(notifSettings.volume);
+      showToast('Memutar nada pengingat waktu sholat.');
+    }
+  };
+
+  const handleStopSound = () => {
+    stopAdzanAudio();
+    showToast('Suara adzan dihentikan.');
+  };
+
+  const handleTestNotification = async () => {
+    let perm = notifPermission;
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+      setNotifPermission(perm);
+    }
+    await dispatchPrayerNotification(
+      'maghrib',
+      todaySchedule?.maghrib || '18:00',
+      0,
+      location.label,
+      notifSettings.soundEnabled,
+      notifSettings.volume,
+      notifSettings.adzanMode,
+      notifSettings.adzanTrack
+    );
+    showToast(
+      notifSettings.adzanMode === 'full'
+        ? 'Tes notifikasi & suara adzan penuh dikirim.'
+        : 'Tes notifikasi waktu berbuka (Maghrib) dikirim.'
+    );
+  };
+
+  const handleInstallPWA = async () => {
+    if (isInstallable) {
+      const accepted = await install();
+      if (accepted) showToast('Ruang Ramadan berhasil dipasang ke layar utama.');
+    } else if (isIOS) {
+      setIosGuideOpen(true);
+    } else {
+      navigate('widget');
+      showToast('Lihat panduan pemasangan ke layar utama di halaman Widget.');
+    }
+  };
+
+  const handleToggleHabit = (id: string) => {
+    setHabits((prev) => prev.map((h) => (h.id === id ? {...h, done: !h.done} : h)));
+  };
+
+  const handleResetHabits = () => {
+    setHabits(DEFAULT_HABITS.map((h) => ({...h, done: false})));
+    showToast('Checklist ibadah hari ini diulang.');
+  };
+
+  const handleAddMeal = (type: 'sahur' | 'buka', text: string) => {
+    setMeals((prev) => ({
+      ...prev,
+      [type]: [...prev[type].slice(0, 11), text],
+    }));
+    showToast(`Ditambahkan ke menu ${type}.`);
+  };
+
+  const handleRemoveMeal = (type: 'sahur' | 'buka', index: number) => {
+    setMeals((prev) => ({
+      ...prev,
+      [type]: prev[type].filter((_, i) => i !== index),
+    }));
+  };
+
+  return (
+    <div className="min-h-screen relative flex">
+      <Atmosphere />
+
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={navigate}
+        onOpenQibla={() => setQiblaOpen(true)}
+        locationLabel={location.label}
+      />
+
+      <div className="flex-1 min-w-0 relative z-10 flex flex-col">
+        <div className="w-full max-w-[1060px] mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col">
+          <TopBar
+            theme={theme}
+            onChangeTheme={setTheme}
+            onOpenAbout={() => setAboutOpen(true)}
+            onBrandClick={() => navigate('beranda')}
+            canInstallPWA={!isInstalled && (isInstallable || isIOS)}
+            onInstallPWA={handleInstallPWA}
+          />
+
+          {/* Context & Hijri calendar row faithful to Ruang Ramadan */}
+          <div className="flex items-center justify-between gap-4 py-4">
+            <span className="text-[11px] font-medium text-[var(--muted)]">
+              {calendarInfo.isRamadan && calendarInfo.ramadanDay
+                ? `Ramadan hari ke-${calendarInfo.ramadanDay}`
+                : 'Ramadan, lebih bermakna'}
+            </span>
+            <div className="text-right leading-tight">
+              <p className="text-[12px] font-medium text-[var(--gold)]">
+                {calendarInfo.hijriText}
+              </p>
+              <p className="text-[11px] text-[var(--muted)] mt-0.5">
+                {calendarInfo.weekday}, {calendarInfo.gregorianText}
+              </p>
+            </div>
+          </div>
+
+          <main className="flex-1 pb-6 lg:pb-10">
+            {activeTab === 'beranda' && (
+              <HomeView
+                titleTop={calendarInfo.titleTop}
+                titleBottom={calendarInfo.titleBottom}
+                quote={calendarInfo.quote}
+                tzLabel={calendarInfo.tzLabel}
+                countdown={countdown}
+                todaySchedule={todaySchedule}
+                location={location}
+                scheduleLoading={scheduleLoading}
+                notificationsEnabled={notifSettings.enabled}
+                habits={habits}
+                meals={meals}
+                onToggleHabit={handleToggleHabit}
+                onResetHabits={handleResetHabits}
+                onAddMeal={handleAddMeal}
+                onRemoveMeal={handleRemoveMeal}
+                onNavigate={navigate}
+                onOpenQibla={() => setQiblaOpen(true)}
+                onToggleMiniWidget={() => setMiniWidgetOpen((v) => !v)}
+                miniWidgetOpen={miniWidgetOpen}
+              />
+            )}
+
+            {activeTab === 'jadwal' && (
+              <ScheduleView
+                countdown={countdown}
+                location={location}
+                cities={cities}
+                scheduleResult={scheduleResult}
+                todaySchedule={todaySchedule}
+                loading={scheduleLoading}
+                error={scheduleError}
+                gpsLoading={gpsLoading}
+                tzLabel={calendarInfo.tzLabel}
+                notifSettings={notifSettings}
+                notifPermission={notifPermission}
+                adzanPlaying={adzanPlaying}
+                nativeAlarmCount={nativeAlarmCount}
+                isNativeAndroid={isNativeAndroid}
+                onDetectGPS={handleDetectGPS}
+                onSelectCity={handleSelectCity}
+                onRefresh={() => refreshSchedule(location)}
+                onUpdateNotifSettings={handleUpdateNotifSettings}
+                onRequestNotifPermission={handleRequestNotifPermission}
+                onTestSound={handleTestSound}
+                onStopSound={handleStopSound}
+                onTestNotification={handleTestNotification}
+              />
+            )}
+
+            {activeTab === 'doa' && <DoaView onToast={showToast} />}
+
+            {activeTab === 'quran' && <QuranView onToast={showToast} />}
+
+            {activeTab === 'murotal' && <MurotalView onToast={showToast} />}
+
+            {activeTab === 'widget' && (
+              <WidgetView
+                countdown={countdown}
+                todaySchedule={todaySchedule}
+                location={location}
+                tzLabel={calendarInfo.tzLabel}
+                hijriText={calendarInfo.hijriText}
+                gregorianText={calendarInfo.gregorianText}
+                miniWidgetOpen={miniWidgetOpen}
+                onToggleMiniWidget={() => setMiniWidgetOpen((v) => !v)}
+                canInstallPWA={isInstallable || isIOS}
+                isInstalledPWA={isInstalled}
+                isIOS={isIOS}
+                onInstallPWA={handleInstallPWA}
+                onToast={showToast}
+              />
+            )}
+          </main>
+
+          <footer className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-5 pb-24 lg:pb-6 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
+            <span>@ {currentYear} | Aed Studio Creative</span>
+            <button
+              type="button"
+              onClick={() => setDedicationOpen(true)}
+              className="hover:text-[var(--mint)] transition-colors"
+            >
+              Persembahan untuk kedua orang tua
+            </button>
+          </footer>
+        </div>
+      </div>
+
+      <BottomNav activeTab={activeTab} onSelectTab={navigate} />
+
+      {miniWidgetOpen && (
+        <FloatingMiniWidget
+          countdown={countdown}
+          location={location}
+          onClose={() => setMiniWidgetOpen(false)}
+          onExpandToWidgetTab={() => {
+            navigate('widget');
+            setMiniWidgetOpen(false);
+          }}
+        />
+      )}
+
+      <QiblaDialog open={qiblaOpen} onClose={() => setQiblaOpen(false)} location={location} />
+      <AboutDialog
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        onOpenDedication={() => setDedicationOpen(true)}
+      />
+      <DedicationDialog open={dedicationOpen} onClose={() => setDedicationOpen(false)} />
+      <ExitConfirmDialog
+        open={exitConfirmOpen}
+        onCancel={() => setExitConfirmOpen(false)}
+        onConfirmExit={handleConfirmExit}
+      />
+
+      {/* iOS Safari Add to Home Screen Guide */}
+      {iosGuideOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIosGuideOpen(false);
+          }}
+        >
+          <div className="ramadan-panel w-full max-w-sm rounded-3xl p-6 space-y-3">
+            <h2 className="font-display text-[24px] text-[var(--text)]">Pasang di iPhone / iPad</h2>
+            <p className="text-[13px] text-[var(--muted)] leading-relaxed">
+              1. Ketuk tombol <strong className="text-[var(--text)]">Bagikan (Share)</strong> di Safari.
+              <br />
+              2. Gulir ke bawah lalu pilih <strong className="text-[var(--text)]">Tambahkan ke Layar Utama</strong>.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIosGuideOpen(false)}
+              className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[13px]"
+            >
+              Tutup
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Offline status indicator */}
+      {!isOnline && (
+        <div className="fixed bottom-[70px] lg:bottom-5 left-4 z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-[12px] font-medium shadow-lg">
+          <WifiOff className="w-3.5 h-3.5" />
+          <span>Mode offline — menampilkan jadwal tersimpan</span>
+        </div>
+      )}
+
+      {/* Toast notification */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[76px] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] text-[13px] font-medium shadow-xl max-w-[90vw] text-center"
+        >
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}
