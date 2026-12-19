@@ -11,13 +11,14 @@ if (!fs.existsSync(androidDir)) {
   process.exit(1);
 }
 
-// 1. Copy PWA-matched icons & splash screen fallbacks
 const ensureDir = (p) => fs.mkdirSync(p, {recursive: true});
 
+// 1. Copy PWA-matched icons & splash screen into Android resources
 const rawDir = path.join(resDir, 'raw');
 ensureDir(rawDir);
 
 const iconSrc = path.join(root, 'resources', 'icon.png');
+const iconFgSrc = path.join(root, 'resources', 'icon-foreground.png');
 const splashSrc = path.join(root, 'resources', 'splash.png');
 
 if (fs.existsSync(iconSrc)) {
@@ -27,7 +28,7 @@ if (fs.existsSync(iconSrc)) {
     ensureDir(dir);
     fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher.png'));
     fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_round.png'));
-    fs.copyFileSync(iconSrc, path.join(dir, 'ic_launcher_foreground.png'));
+    fs.copyFileSync(fs.existsSync(iconFgSrc) ? iconFgSrc : iconSrc, path.join(dir, 'ic_launcher_foreground.png'));
   }
   const drawableDir = path.join(resDir, 'drawable');
   ensureDir(drawableDir);
@@ -42,6 +43,11 @@ if (fs.existsSync(splashSrc)) {
     'drawable-port-xhdpi',
     'drawable-port-xxhdpi',
     'drawable-port-xxxhdpi',
+    'drawable-land-mdpi',
+    'drawable-land-hdpi',
+    'drawable-land-xhdpi',
+    'drawable-land-xxhdpi',
+    'drawable-land-xxxhdpi',
   ];
   for (const d of drawableDirs) {
     const dir = path.join(resDir, d);
@@ -50,20 +56,48 @@ if (fs.existsSync(splashSrc)) {
   }
 }
 
-// 2. Patch values/colors.xml to match Ruang Ramadan dark emerald theme (#071718)
+// 2. Patch values/colors.xml & values/ic_launcher_background.xml WITHOUT duplicate resource names
 const valuesDir = path.join(resDir, 'values');
 ensureDir(valuesDir);
+
+// Update Capacitor's existing ic_launcher_background.xml instead of duplicating it in colors.xml!
+const icBgPath = path.join(valuesDir, 'ic_launcher_background.xml');
+fs.writeFileSync(
+  icBgPath,
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#071718</color>
+</resources>
+`,
+  'utf8'
+);
+
+// Write colors.xml without redefining ic_launcher_background (prevents AAPT2 duplicate resource crash)
 const colorsXmlPath = path.join(valuesDir, 'colors.xml');
-const colorsXml = `<?xml version="1.0" encoding="utf-8"?>
+fs.writeFileSync(
+  colorsXmlPath,
+  `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#071718</color>
     <color name="colorPrimaryDark">#071718</color>
     <color name="colorAccent">#93E5CE</color>
-    <color name="ic_launcher_background">#071718</color>
     <color name="splash_background">#071718</color>
 </resources>
+`,
+  'utf8'
+);
+
+// Ensure adaptive icon XML uses @color/ic_launcher_background and @mipmap/ic_launcher_foreground cleanly
+const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+ensureDir(anydpiDir);
+const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
 `;
-fs.writeFileSync(colorsXmlPath, colorsXml, 'utf8');
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveIconXml, 'utf8');
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
 
 // 3. Patch AndroidManifest.xml with exact alarm, notification, boot, wake lock & location permissions
 const manifestPath = path.join(appMain, 'AndroidManifest.xml');
@@ -94,41 +128,21 @@ if (fs.existsSync(manifestPath)) {
     );
   }
 
-  // Ensure default notification icon & channel metadata exist inside <application>
-  const notifMeta = [
-    {
-      name: 'com.google.firebase.messaging.default_notification_icon',
-      attr: 'android:resource="@drawable/ic_stat_ramadan"',
-    },
-    {
-      name: 'com.google.firebase.messaging.default_notification_color',
-      attr: 'android:resource="@color/colorAccent"',
-    },
-  ];
-  for (const meta of notifMeta) {
-    if (!manifest.includes(meta.name)) {
-      manifest = manifest.replace(
-        '</application>',
-        `        <meta-data android:name="${meta.name}" ${meta.attr} />\n    </application>`
-      );
-    }
-  }
-
   fs.writeFileSync(manifestPath, manifest, 'utf8');
   console.log('AndroidManifest.xml berhasil dikonfigurasi dengan izin alarm adzan penuh.');
 }
 
-// 4. Create keep.xml so Android resource shrinker does not strip adzan.mp3 / adzan_subuh.mp3
+// 4. Create keep.xml so Android resource shrinker does not strip adzan audio or icons
 fs.writeFileSync(
   path.join(rawDir, 'keep.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adzan,@raw/adzan_subuh" />
+    tools:keep="@raw/adzan,@raw/adzan_subuh,@drawable/ic_stat_ramadan,@drawable/splash" />
 `,
   'utf8'
 );
 
-// 5. Patch MainActivity.java to create high-priority Adzan NotificationChannels (full sound!)
+// 5. Patch MainActivity.java to create high-priority Adzan NotificationChannels (full sound)
 function findMainActivity(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     const full = path.join(dir, entry.name);
@@ -146,7 +160,7 @@ const javaDir = path.join(appMain, 'java');
 const mainActivityPath = fs.existsSync(javaDir) ? findMainActivity(javaDir) : null;
 
 if (mainActivityPath) {
-  let java = fs.readFileSync(mainActivityPath, 'utf8');
+  const java = fs.readFileSync(mainActivityPath, 'utf8');
   if (!java.includes('createAdzanNotificationChannels')) {
     const packageMatch = java.match(/package\s+([\w.]+);/);
     const pkg = packageMatch ? packageMatch[1] : 'com.aedstudiocreative.ruangramadan';
@@ -179,7 +193,6 @@ public class MainActivity extends BridgeActivity {
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
-            // Full Adzan channel (Dzuhur, Ashar, Maghrib, Isya, Imsak)
             int adzanRes = getResources().getIdentifier("adzan", "raw", getPackageName());
             NotificationChannel adzanChannel = new NotificationChannel(
                 "ruang_ramadan_adzan",
@@ -196,7 +209,6 @@ public class MainActivity extends BridgeActivity {
             }
             manager.createNotificationChannel(adzanChannel);
 
-            // Subuh Adzan channel (with special Fajr recitation)
             int subuhRes = getResources().getIdentifier("adzan_subuh", "raw", getPackageName());
             NotificationChannel subuhChannel = new NotificationChannel(
                 "ruang_ramadan_adzan_subuh",
@@ -224,4 +236,18 @@ public class MainActivity extends BridgeActivity {
   }
 }
 
-console.log('Konfigurasi Android Ruang Ramadan selesai.');
+// 6. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
+const seenColors = new Map();
+for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) {
+  const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');
+  for (const m of xml.matchAll(/<color\s+name="([^"]+)"/g)) {
+    const name = m[1];
+    if (seenColors.has(name)) {
+      console.error(`ERROR: Duplicate color resource "${name}" in ${seenColors.get(name)} and ${file}`);
+      process.exit(1);
+    }
+    seenColors.set(name, file);
+  }
+}
+
+console.log('Konfigurasi Android Ruang Ramadan selesai (0 duplikat resource).');

@@ -57,17 +57,22 @@ jobs:
       - name: Install required Android SDK platform & build-tools
         run: |
           COMPILE_SDK=$(grep -Eo "compileSdkVersion\s*=\s*[0-9]+" android/variables.gradle | grep -Eo "[0-9]+" | head -n 1)
-          COMPILE_SDK="${COMPILE_SDK:-36}"
+          COMPILE_SDK="${COMPILE_SDK:-37}"
           echo "Detected compileSdkVersion: $COMPILE_SDK"
-          "$SDKMANAGER" "platform-tools" "platforms;android-${COMPILE_SDK}" || true
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-${COMPILE_SDK}"
           BUILD_TOOL=$("$SDKMANAGER" --list 2>/dev/null | grep -Eo "build-tools;${COMPILE_SDK}\.[0-9]+\.[0-9]+" | sort -V | tail -n 1)
           if [ -z "$BUILD_TOOL" ]; then
             BUILD_TOOL=$("$SDKMANAGER" --list 2>/dev/null | grep -Eo "build-tools;[0-9]+\.[0-9]+\.[0-9]+" | sort -V | tail -n 1)
           fi
           if [ -n "$BUILD_TOOL" ]; then
             echo "Installing $BUILD_TOOL"
-            "$SDKMANAGER" "$BUILD_TOOL" || true
+            "$SDKMANAGER" "$BUILD_TOOL"
           fi
+
+      - name: Generate adaptive icons & splash assets (optional)
+        continue-on-error: true
+        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#071718' --splashBackgroundColor '#071718'
 
       - name: Download full Adzan audio into Android raw resources
         run: |
@@ -79,10 +84,6 @@ jobs:
       - name: Configure Android permissions, icons, splash & Adzan channels
         run: node scripts/setup-android-adzan.mjs
 
-      - name: Generate adaptive icons & splash assets
-        continue-on-error: true
-        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#071718' --splashBackgroundColor '#071718'
-
       - name: Sync Capacitor Android
         run: npx cap sync android
 
@@ -91,7 +92,7 @@ jobs:
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename Debug APK output
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Ruang-Ramadan-debug.apk
@@ -128,7 +129,7 @@ jobs:
         working-directory: android
         run: |
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/signing.keystore
-          ./gradlew assembleRelease --no-daemon \
+          ./gradlew assembleRelease --no-daemon --stacktrace \
             -Pandroid.injected.signing.store.file="$(pwd)/app/signing.keystore" \
             -Pandroid.injected.signing.store.password="$SIGNING_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$SIGNING_KEY_ALIAS" \
@@ -151,6 +152,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: false
           files: |
             Ruang-Ramadan-debug.apk
             Ruang-Ramadan-signed.apk
