@@ -236,7 +236,7 @@ export function QuranView({onToast}: QuranViewProps) {
         </section>
 
         {detailError && (
-          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-[13px] text-amber-200">
+          <div className="rounded-2xl border border-amber-600/35 bg-amber-500/10 p-4 text-[13px] text-amber-900 dark:text-amber-200">
             {detailError}
           </div>
         )}
@@ -371,7 +371,7 @@ export function QuranView({onToast}: QuranViewProps) {
           <span>Memuat 114 surah...</span>
         </div>
       ) : listError ? (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-[13px] text-amber-200">
+        <div className="rounded-2xl border border-amber-600/35 bg-amber-500/10 p-4 text-[13px] text-amber-900 dark:text-amber-200">
           {listError}
         </div>
       ) : (

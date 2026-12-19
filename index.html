@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id" class="dark" data-theme="dark">
+<html lang="id" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -9,7 +9,7 @@
     <meta property="og:description" content="Jadwal sholat &amp; imsakiyah otomatis berbasis lokasi, hitung mundur berbuka puasa, notifikasi pengingat sholat, Do'a, Al-Qur'an, Murotal 30 juz, dan Kompas Kiblat." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#071718" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -25,13 +25,13 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('ruang-ramadan-theme');
-          var theme = saved === 'light' ? 'light' : 'dark';
+          var saved = localStorage.getItem('ruang-ramadan-theme-v2');
+          var theme = saved === 'dark' ? 'dark' : 'light';
           var root = document.documentElement;
           root.dataset.theme = theme;
           root.classList.toggle('dark', theme === 'dark');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#f6faf9' : '#071718');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#071718');
         } catch (e) {}
       })();
     </script>

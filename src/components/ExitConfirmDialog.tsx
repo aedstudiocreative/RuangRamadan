@@ -13,7 +13,7 @@ export function ExitConfirmDialog({open, onCancel, onConfirmExit}: ExitConfirmDi
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-[var(--bg)]/82 backdrop-blur-md"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-white/75 dark:bg-[#071718]/80"
       role="dialog"
       aria-modal="true"
       aria-labelledby="exit-confirm-title"
@@ -66,7 +66,7 @@ export function ExitConfirmDialog({open, onCancel, onConfirmExit}: ExitConfirmDi
             <button
               type="button"
               onClick={onConfirmExit}
-              className="py-2.5 px-4 rounded-xl bg-[var(--mint)] text-[#071718] text-[14px] font-semibold hover:opacity-90 transition-opacity"
+              className="py-2.5 px-4 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] text-[14px] font-semibold hover:opacity-90 transition-opacity"
             >
               Keluar
             </button>

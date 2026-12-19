@@ -326,7 +326,7 @@ export function HomeView({
                 <span
                   className={`mt-0.5 grid place-items-center w-5 h-5 rounded-md border transition-colors shrink-0 ${
                     h.done
-                      ? 'bg-[var(--mint)] border-[var(--mint)] text-[#071718]'
+                      ? 'bg-[var(--mint)] border-[var(--mint)] text-white dark:text-[#071718]'
                       : 'border-[var(--line-strong)] bg-transparent group-hover:border-[var(--mint)]'
                   }`}
                 >
@@ -399,7 +399,7 @@ export function HomeView({
                     type="button"
                     onClick={() => onRemoveMeal(mealTab, idx)}
                     aria-label={`Hapus ${item}`}
-                    className="p-1.5 rounded-lg text-[var(--muted)] hover:text-rose-400 transition-colors shrink-0"
+                    className="p-1.5 rounded-lg text-[var(--muted)] hover:text-rose-600 dark:hover:text-rose-400 transition-colors shrink-0"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -419,7 +419,7 @@ export function HomeView({
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[13px] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[13px] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah</span>

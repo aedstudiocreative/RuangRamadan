@@ -128,11 +128,18 @@ jobs:
           HAS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
           HAS_KP: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
         run: |
-          if [ "$HAS_KS" = "true" ] && [ "$HAS_KSP" = "true" ] && [ "$HAS_ALIAS" = "true" ] && [ "$HAS_KP" = "true" ]; then
+          if [ "$HAS_KSP" = "true" ] && [ "$HAS_ALIAS" = "true" ] && [ "$HAS_KP" = "true" ]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
+            if [ "$HAS_KS" = "true" ]; then
+              echo "mode=secret" >> "$GITHUB_OUTPUT"
+              echo "Signing mode: menggunakan SIGNING_KEYSTORE_BASE64 dari GitHub Secrets."
+            else
+              echo "mode=generated" >> "$GITHUB_OUTPUT"
+              echo "Signing mode: SIGNING_KEYSTORE_BASE64 kosong — membuat signing.keystore sementara dengan DN AED STUDIO CREATIVE."
+            fi
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Signing secrets belum lengkap — melewati build Release APK bertanda tangan."
+            echo "Signing secrets belum lengkap (minimal butuh SIGNING_KEYSTORE_PASSWORD, SIGNING_KEY_ALIAS, dan SIGNING_KEY_PASSWORD) — melewati build Release APK."
           fi
 
       - name: Build Signed Release APK (using GitHub Secrets only)
@@ -144,13 +151,71 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         working-directory: android
         run: |
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/signing.keystore
-          ./gradlew assembleRelease --no-daemon --stacktrace \
-            -Pandroid.injected.signing.store.file="$(pwd)/app/signing.keystore" \
-            -Pandroid.injected.signing.store.password="$SIGNING_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$SIGNING_KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$SIGNING_KEY_PASSWORD"
-          cp app/build/outputs/apk/release/app-release.apk ../Ruang-Ramadan-signed.apk
+          rm -f app/signing.keystore
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/signing.keystore
+          else
+            keytool -genkeypair -noprompt \
+              -keystore app/signing.keystore \
+              -alias "$SIGNING_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass:env SIGNING_KEYSTORE_PASSWORD \
+              -keypass:env SIGNING_KEY_PASSWORD \
+              -dname "CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID"
+          fi
+
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+          RELEASE_APK=""
+          if [ -f "app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            RELEASE_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          elif [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+            RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          else
+            echo "ERROR: Output APK release tidak ditemukan di app/build/outputs/apk/release/"
+            ls -la app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign 2>/dev/null | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$ZIPALIGN" ] || [ -z "$APKSIGNER" ]; then
+            echo "ERROR: zipalign atau apksigner tidak ditemukan di $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+
+          "$ZIPALIGN" -f 4 "$RELEASE_APK" ../Ruang-Ramadan-aligned.apk
+          "$APKSIGNER" sign \
+            --ks app/signing.keystore \
+            --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+            --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --key-pass env:SIGNING_KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out ../Ruang-Ramadan-signed.apk \
+            ../Ruang-Ramadan-aligned.apk
+          rm -f ../Ruang-Ramadan-aligned.apk
+
+      - name: Verify APK signature (AED.RSA & certificate DN)
+        if: steps.signing_check.outputs.enabled == 'true'
+        run: |
+          echo "=== META-INF Signature Entries ==="
+          unzip -l Ruang-Ramadan-signed.apk | grep -iE 'META-INF/.*\.(RSA|DSA|EC|SF|MF)$' || true
+          if ! unzip -l Ruang-Ramadan-signed.apk | grep -qi 'META-INF/AED\.RSA$'; then
+            echo "ERROR: META-INF/AED.RSA tidak ditemukan di dalam Ruang-Ramadan-signed.apk."
+            echo "Pastikan GitHub Secret SIGNING_KEY_ALIAS bernilai AED."
+            exit 1
+          fi
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+          echo "=== Certificate Subject DN ==="
+          CERT_OUT=$("$APKSIGNER" verify --print-certs Ruang-Ramadan-signed.apk)
+          echo "$CERT_OUT"
+          if ! echo "$CERT_OUT" | grep -q 'CN=AED STUDIO CREATIVE'; then
+            echo "ERROR: DN sertifikat tidak memuat CN=AED STUDIO CREATIVE."
+            exit 1
+          fi
+          echo "OK: Ruang-Ramadan-signed.apk terverifikasi menggunakan META-INF/AED.RSA."
 
       - name: Cleanup temporary keystore file
         if: always()

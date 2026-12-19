@@ -108,7 +108,7 @@ export async function syncNativeStatusBar(theme: ThemeMode) {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await StatusBar.setStyle({style: theme === 'dark' ? Style.Dark : Style.Light});
-    await StatusBar.setBackgroundColor({color: theme === 'dark' ? '#071718' : '#f6faf9'});
+    await StatusBar.setBackgroundColor({color: theme === 'dark' ? '#071718' : '#ffffff'});
   } catch {
     // ignore on unsupported environments
   }

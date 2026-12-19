@@ -13,7 +13,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg)]/82 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/75 dark:bg-[#071718]/80"
       role="dialog"
       aria-modal="true"
       aria-labelledby="about-modal-title"
@@ -32,8 +32,10 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
           aria-hidden="true"
         />
         <div
-          className="absolute top-0 right-0 w-64 h-64 pointer-events-none rounded-full blur-3xl opacity-20"
-          style={{background: 'var(--mint)'}}
+          className="absolute top-0 right-0 w-64 h-64 pointer-events-none opacity-25"
+          style={{
+            background: 'radial-gradient(circle at top right, var(--active-bg) 0%, transparent 70%)',
+          }}
           aria-hidden="true"
         />
 
@@ -107,7 +109,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[14px] hover:opacity-90 transition-opacity"
+            className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[14px] hover:opacity-90 transition-opacity"
           >
             Mengerti
           </button>

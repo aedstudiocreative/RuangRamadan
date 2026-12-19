@@ -137,7 +137,7 @@ export function QiblaDialog({open, onClose, location}: QiblaDialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg)]/82 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/75 dark:bg-[#071718]/80"
       role="dialog"
       aria-modal="true"
       aria-labelledby="qibla-modal-title"
@@ -232,7 +232,7 @@ export function QiblaDialog({open, onClose, location}: QiblaDialogProps) {
           type="button"
           onClick={startQibla}
           disabled={loading}
-          className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60 transition-opacity"
+          className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60 transition-opacity"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />

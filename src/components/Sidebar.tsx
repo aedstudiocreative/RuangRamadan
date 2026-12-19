@@ -28,7 +28,7 @@ const NAV_ITEMS: {id: NavTab; label: string; icon: typeof Home}[] = [
 
 export function Sidebar({activeTab, onSelectTab, onOpenQibla, locationLabel}: SidebarProps) {
   return (
-    <aside className="hidden lg:flex w-[264px] shrink-0 flex-col sticky top-0 h-screen px-6 py-9 border-r border-[var(--line)] bg-[var(--panel)]/45 backdrop-blur-md z-20">
+    <aside className="hidden lg:flex w-[264px] shrink-0 flex-col sticky top-0 h-screen px-6 py-9 border-r border-[var(--line)] bg-[var(--panel)] z-20">
       <button
         type="button"
         onClick={() => onSelectTab('beranda')}

@@ -141,7 +141,7 @@ export function ScheduleView({
               type="button"
               onClick={onDetectGPS}
               disabled={gpsLoading}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[13px] hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[13px] hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap"
             >
               {gpsLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -229,7 +229,7 @@ export function ScheduleView({
       </section>
 
       {error && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-200 dark:text-amber-200">
+        <div className="rounded-2xl border border-amber-600/35 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-200">
           {error}
         </div>
       )}
@@ -335,8 +335,10 @@ export function ScheduleView({
             }`}
           >
             <span
-              className={`block w-5 h-5 rounded-full bg-[#071718] dark:bg-[#071718] transition-transform ${
-                notifSettings.enabled ? 'translate-x-6' : 'translate-x-1 bg-[var(--muted)]'
+              className={`block w-5 h-5 rounded-full transition-transform ${
+                notifSettings.enabled
+                  ? 'translate-x-6 bg-white dark:bg-[#071718]'
+                  : 'translate-x-1 bg-[var(--muted)]'
               }`}
             />
           </button>
@@ -369,7 +371,7 @@ export function ScheduleView({
               <button
                 type="button"
                 onClick={onStopSound}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-500/40 bg-rose-500/15 text-[12px] font-medium text-rose-300 hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-500/40 bg-rose-500/12 text-[12px] font-medium text-rose-700 dark:text-rose-300 hover:opacity-90 transition-opacity whitespace-nowrap"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 <span>Hentikan adzan</span>
@@ -506,7 +508,7 @@ export function ScheduleView({
                 <span
                   className={`w-4 h-4 rounded border grid place-items-center shrink-0 ${
                     active
-                      ? 'bg-[var(--mint)] border-[var(--mint)] text-[#071718]'
+                      ? 'bg-[var(--mint)] border-[var(--mint)] text-white dark:text-[#071718]'
                       : 'border-[var(--line-strong)]'
                   }`}
                 >

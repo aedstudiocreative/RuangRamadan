@@ -77,18 +77,18 @@ keytool -genkeypair -v -keystore signing.keystore \
 
 Masuk ke **Settings → Secrets and variables → Actions → New repository secret** di repositori GitHub Anda, lalu tambahkan:
 
-- `SIGNING_KEYSTORE_BASE64` — hasil encode Base64 dari `signing.keystore`
 - `SIGNING_KEYSTORE_PASSWORD` — password keystore (disimpan aman di Secrets, **tidak** ditulis di kode)
-- `SIGNING_KEY_ALIAS` — `AED`
+- `SIGNING_KEY_ALIAS` — `AED` (menghasilkan `META-INF/AED.RSA` di dalam APK release)
 - `SIGNING_KEY_PASSWORD` — password key alias (disimpan aman di Secrets, **tidak** ditulis di kode)
+- `SIGNING_KEYSTORE_BASE64` *(opsional)* — hasil encode Base64 dari `signing.keystore`. Jika dikosongkan (misalnya saat hanya memakai HP), GitHub Actions otomatis membuat keystore sementara dengan DN `CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID` untuk menandatangani APK.
 
 Lihat panduan lengkap langkah demi langkah di [`PANDUAN_BUILD_APK.md`](./PANDUAN_BUILD_APK.md).
 
-### 3. Unduh APK
+### 3. Unduh & Verifikasi APK
 
 Setiap push ke branch `main` atau eksekusi manual di tab **Actions → Build Ruang Ramadan APK** akan menghasilkan artifact:
 - `Ruang-Ramadan-Debug-APK` (`Ruang-Ramadan-debug.apk`)
-- `Ruang-Ramadan-Signed-APK` (`Ruang-Ramadan-signed.apk`, saat GitHub Secrets lengkap)
+- `Ruang-Ramadan-Signed-APK` (`Ruang-Ramadan-signed.apk`, saat GitHub Secrets lengkap dan terverifikasi otomatis memuat `META-INF/AED.RSA` dengan `CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID`)
 
 ## Keamanan & Privasi
 

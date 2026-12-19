@@ -25,7 +25,7 @@ const ITEMS: {id: NavTab; label: string; icon: typeof Home}[] = [
 export function BottomNav({activeTab, onSelectTab}: BottomNavProps) {
   return (
     <nav
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--line)] bg-[var(--panel-solid)]/92 backdrop-blur-lg pb-safe"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--line)] bg-[var(--panel-solid)] pb-safe"
       aria-label="Navigasi utama"
     >
       <div className="grid grid-cols-6 items-center h-[58px] px-1">

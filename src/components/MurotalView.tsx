@@ -130,7 +130,7 @@ export function MurotalView({onToast}: MurotalViewProps) {
       </div>
 
       {error && (
-        <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-[13px] text-amber-200">
+        <div className="rounded-2xl border border-amber-600/35 bg-amber-500/10 p-4 text-[13px] text-amber-900 dark:text-amber-200">
           {error}
         </div>
       )}
@@ -184,7 +184,7 @@ export function MurotalView({onToast}: MurotalViewProps) {
               type="button"
               onClick={handleTogglePlay}
               disabled={!index}
-              className="inline-flex items-center justify-center gap-2 min-w-[146px] h-11 px-5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 min-w-[146px] h-11 px-5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60"
             >
               {loadingAudio ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

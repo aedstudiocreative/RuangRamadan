@@ -60,7 +60,7 @@ import {AboutDialog} from './components/AboutDialog';
 import {DedicationDialog} from './components/DedicationDialog';
 import {ExitConfirmDialog} from './components/ExitConfirmDialog';
 
-const THEME_KEY = 'ruang-ramadan-theme';
+const THEME_KEY = 'ruang-ramadan-theme-v2';
 const HABITS_KEY = 'ruang-ramadan-habits-v1';
 const MEALS_KEY = 'ruang-ramadan-meals-v1';
 const VALID_TABS: NavTab[] = ['beranda', 'jadwal', 'doa', 'quran', 'murotal', 'widget'];
@@ -73,9 +73,9 @@ function readInitialTab(): NavTab {
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
-      return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+      return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
   const [activeTab, setActiveTab] = useState<NavTab>(readInitialTab);
@@ -249,7 +249,7 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'light' ? '#f6faf9' : '#071718');
+      meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#071718');
     }
     try {
       localStorage.setItem(THEME_KEY, theme);
@@ -672,7 +672,7 @@ export default function App() {
       {/* iOS Safari Add to Home Screen Guide */}
       {iosGuideOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/75 dark:bg-[#071718]/80"
           role="dialog"
           aria-modal="true"
           onClick={(e) => {
@@ -689,7 +689,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setIosGuideOpen(false)}
-              className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[13px]"
+              className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[13px]"
             >
               Tutup
             </button>

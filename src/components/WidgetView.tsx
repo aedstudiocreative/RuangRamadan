@@ -174,50 +174,50 @@ export function WidgetView({
       </div>
 
       {/* Live real-time widget preview */}
-      <section className="rounded-3xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-elevated)]/65 p-5 sm:p-8 flex items-center justify-center">
+      <section className="rounded-3xl border border-dashed border-[var(--line-strong)] bg-[var(--bg-elevated)] p-5 sm:p-8 flex items-center justify-center">
         {layout === 'ringkas' && (
-          <div className="w-full max-w-[330px] rounded-3xl border border-[var(--line-strong)] bg-gradient-to-br from-[#123836] to-[#071718] text-[#f0f7f5] p-5 shadow-2xl">
-            <div className="flex items-center justify-between text-[11px] text-[#93e5ce]">
+          <div className="w-full max-w-[330px] rounded-3xl border border-[var(--line-strong)] bg-white/25 dark:bg-gradient-to-br dark:from-[#123836]/80 dark:to-[#071718]/80 text-[var(--text)] dark:text-[#f0f7f5] p-5 shadow-xl">
+            <div className="flex items-center justify-between text-[11px] text-[var(--mint)] dark:text-[#93e5ce]">
               <span className="truncate">{location.label}</span>
               <span className="font-mono-num">{countdown.clockText}</span>
             </div>
-            <p className="mt-3 text-[11px] text-[#ddc68e]">
+            <p className="mt-3 text-[11px] text-[var(--gold)] dark:text-[#ddc68e]">
               {countdown.isFastingHours ? 'Berbuka dalam' : 'Imsak dalam'}
             </p>
             <div className="font-mono-num text-[34px] font-semibold leading-tight">
               {countdown.fastRemainingFormatted}
             </div>
-            <p className="mt-2 text-[11px] text-[#9db5b4]">
-              {countdown.nextPrayerLabel} · <strong className="font-mono-num text-[#f0f7f5]">{countdown.nextPrayerTime}</strong> {tzLabel}
+            <p className="mt-2 text-[11px] text-[var(--muted)] dark:text-[#9db5b4]">
+              {countdown.nextPrayerLabel} · <strong className="font-mono-num text-[var(--text)] dark:text-[#f0f7f5]">{countdown.nextPrayerTime}</strong> {tzLabel}
             </p>
           </div>
         )}
 
         {layout === 'lengkap' && (
-          <div className="w-full max-w-[460px] rounded-3xl border border-[var(--line-strong)] bg-gradient-to-br from-[#123836] via-[#0c2627] to-[#071718] text-[#f0f7f5] p-5 sm:p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-[460px] rounded-3xl border border-[var(--line-strong)] bg-white/25 dark:bg-gradient-to-br dark:from-[#123836]/80 dark:via-[#0c2627]/80 dark:to-[#071718]/80 text-[var(--text)] dark:text-[#f0f7f5] p-5 sm:p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[12px] font-semibold text-[#93e5ce]">{location.label}</p>
-                <p className="text-[11px] text-[#9db5b4] mt-0.5">{hijriText} · {tzLabel}</p>
+                <p className="text-[12px] font-semibold text-[var(--mint)] dark:text-[#93e5ce]">{location.label}</p>
+                <p className="text-[11px] text-[var(--muted)] dark:text-[#9db5b4] mt-0.5">{hijriText} · {tzLabel}</p>
               </div>
-              <span className="font-mono-num text-[14px] text-[#f0f7f5]">{countdown.clockText}</span>
+              <span className="font-mono-num text-[14px] text-[var(--text)] dark:text-[#f0f7f5]">{countdown.clockText}</span>
             </div>
 
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-[11px] text-[#ddc68e]">
+                <p className="text-[11px] text-[var(--gold)] dark:text-[#ddc68e]">
                   {countdown.isFastingHours ? 'Menuju Berbuka (Maghrib)' : 'Menuju Imsak'}
                 </p>
                 <div className="font-mono-num text-[36px] font-semibold leading-none mt-1">
                   {countdown.fastRemainingFormatted}
                 </div>
               </div>
-              <span className="font-mono-num text-[12px] text-[#93e5ce]">
+              <span className="font-mono-num text-[12px] text-[var(--mint)] dark:text-[#93e5ce]">
                 {Math.round(countdown.fastProgressPct)}%
               </span>
             </div>
 
-            <div className="grid grid-cols-5 gap-2 pt-3 border-t border-white/10 text-center">
+            <div className="grid grid-cols-5 gap-2 pt-3 border-t border-[var(--line)] dark:border-white/10 text-center">
               {[
                 {label: 'Subuh', time: todaySchedule?.subuh},
                 {label: 'Dzuhur', time: todaySchedule?.dzuhur},
@@ -226,8 +226,8 @@ export function WidgetView({
                 {label: 'Isya', time: todaySchedule?.isya},
               ].map((p) => (
                 <div key={p.label}>
-                  <span className="block text-[10px] text-[#9db5b4]">{p.label}</span>
-                  <span className="block font-mono-num text-[12px] font-semibold text-[#f0f7f5] mt-0.5">
+                  <span className="block text-[10px] text-[var(--muted)] dark:text-[#9db5b4]">{p.label}</span>
+                  <span className="block font-mono-num text-[12px] font-semibold text-[var(--text)] dark:text-[#f0f7f5] mt-0.5">
                     {p.time || '--:--'}
                   </span>
                 </div>
@@ -237,15 +237,15 @@ export function WidgetView({
         )}
 
         {layout === 'fokus' && (
-          <div className="w-full max-w-[300px] aspect-square rounded-full border-2 border-[#ddc68e]/45 bg-gradient-to-b from-[#133b37] to-[#071718] text-[#f0f7f5] shadow-2xl flex flex-col items-center justify-center text-center p-6">
-            <p className="text-[11px] text-[#93e5ce]">{location.label}</p>
-            <p className="mt-3 text-[12px] text-[#ddc68e]">
+          <div className="w-full max-w-[300px] aspect-square rounded-full border-2 border-[var(--gold)]/45 bg-white/25 dark:bg-gradient-to-b dark:from-[#133b37]/80 dark:to-[#071718]/80 text-[var(--text)] dark:text-[#f0f7f5] shadow-xl flex flex-col items-center justify-center text-center p-6">
+            <p className="text-[11px] text-[var(--mint)] dark:text-[#93e5ce]">{location.label}</p>
+            <p className="mt-3 text-[12px] text-[var(--gold)] dark:text-[#ddc68e]">
               {countdown.isFastingHours ? 'Berbuka Puasa' : 'Waktu Imsak'}
             </p>
             <div className="mt-1 font-mono-num text-[38px] font-semibold leading-none">
               {countdown.fastRemainingFormatted}
             </div>
-            <p className="mt-3 font-mono-num text-[12px] text-[#9db5b4]">
+            <p className="mt-3 font-mono-num text-[12px] text-[var(--muted)] dark:text-[#9db5b4]">
               Target {countdown.fastTargetTime} {tzLabel}
             </p>
           </div>
@@ -326,7 +326,7 @@ export function WidgetView({
             <button
               type="button"
               onClick={onInstallPWA}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-[#071718] font-semibold text-[13px] hover:opacity-90 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[13px] hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" />
               <span>Pasang sekarang</span>
