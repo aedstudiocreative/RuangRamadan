@@ -15,6 +15,7 @@
     "build:apk-prep": "npm run build && (test -d android || npx cap add android) && node scripts/setup-android-adzan.mjs && npx cap sync android"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
