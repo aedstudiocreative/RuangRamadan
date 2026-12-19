@@ -1,0 +1,8 @@
+{
+  "appId": "com.aedkacrut.ruangramadan",
+  "appName": "Ruang Ramadan",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

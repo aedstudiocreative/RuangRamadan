@@ -1,0 +1,800 @@
+{
+  "source": {
+    "name": "NU Online",
+    "url": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+  },
+  "items": [
+    {
+      "id": 1,
+      "title": "Ar-Rahmânu",
+      "arabic": "الرَّحْمـٰنُ",
+      "translation": "Yang Maha Pengasih",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 2,
+      "title": "Ar-Raḫîmu",
+      "arabic": "الرَّحِيْمُ",
+      "translation": "Yang Maha Penyayang",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 3,
+      "title": "Al-Maliku",
+      "arabic": "الْمَلِكُ",
+      "translation": "Yang Maha Merajai/Memerintah",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 4,
+      "title": "Al-Quddûsu",
+      "arabic": "الْقُدُّوْسُ",
+      "translation": "Yang Mahasuci",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 5,
+      "title": "As-Salâmu",
+      "arabic": "السَّلاَمُ",
+      "translation": "Yang Maha Memberi Kesejahteraan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 6,
+      "title": "Al-Mu’minu",
+      "arabic": "الْمُؤْمِنُ",
+      "translation": "Yang Maha Memberi Keamanan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 7,
+      "title": "Al-Muhaiminu",
+      "arabic": "الْمُهَيْمِنُ",
+      "translation": "Yang Maha Pemelihara",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 8,
+      "title": "Al-`Azizu",
+      "arabic": "الْعَزِيْزُ",
+      "translation": "Yang Memiliki Mutlak Kegagahan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 9,
+      "title": "Al-Jabbâru",
+      "arabic": "الْجَبَّارُ",
+      "translation": "Yang Maha Perkasa",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 10,
+      "title": "Al-Mutakabbiru",
+      "arabic": "الْمُتَكَبِّرُ",
+      "translation": "Yang Maha Megah",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 11,
+      "title": "Al-Khâliqu",
+      "arabic": "الْخَالِقُ",
+      "translation": "Yang Maha Pencipta",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 12,
+      "title": "Al-Bâri’u",
+      "arabic": "الْبَارِئُ",
+      "translation": "Yang Maha Melepaskan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 13,
+      "title": "Al-Mushawwiru",
+      "arabic": "الْمُصَوِّرُ",
+      "translation": "Yang Maha Membentuk Rupa (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 14,
+      "title": "Al-Ghaffaru",
+      "arabic": "الْغَفَّارُ",
+      "translation": "Yang Maha Pengampun",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 15,
+      "title": "Al-Qahhâru",
+      "arabic": "الْقَهَّارُ",
+      "translation": "Yang Maha Memaksa",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 16,
+      "title": "Al-Wahhâbu",
+      "arabic": "الْوَهَّابُ",
+      "translation": "Yang Maha Pemberi Karunia",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 17,
+      "title": "Ar-Razzâqu",
+      "arabic": "الرَّزَّاقُ",
+      "translation": "Yang Maha Pemberi Rezeki",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 18,
+      "title": "Al-Fattâhu",
+      "arabic": "الْفَتَّاحُ",
+      "translation": "Yang Maha Pembuka Rahmat",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 19,
+      "title": "Al-`Alîmu",
+      "arabic": "الْعَلِيْمُ",
+      "translation": "Yang Maha Mengetahui (Memiliki Ilmu)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 20,
+      "title": "Al-Qâbidlu",
+      "arabic": "الْقَابِضُ",
+      "translation": "Yang Maha Menyempitkan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 21,
+      "title": "Al-Bâsithu",
+      "arabic": "الْبَاسِطُ",
+      "translation": "Yang Maha Melapangkan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 22,
+      "title": "Al-Khâfidlu",
+      "arabic": "الْخَافِضُ",
+      "translation": "Yang Maha Merendahkan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 23,
+      "title": "Ar-Râfi`u",
+      "arabic": "الرَّافِعُ",
+      "translation": "Yang Maha Meninggikan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 24,
+      "title": "Al-Mu`izzu",
+      "arabic": "الْمُعِزُّ",
+      "translation": "Yang Maha Memuliakan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 25,
+      "title": "Al-Mudzillu",
+      "arabic": "الْمُذِلُّ",
+      "translation": "Yang Maha Menghinakan (makhluknya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 26,
+      "title": "As-Samî`u",
+      "arabic": "السَّمِيْعُ",
+      "translation": "Yang Maha Mendengar",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 27,
+      "title": "Al-Bashîru",
+      "arabic": "الْبَصِيْرُ",
+      "translation": "Yang Maha Melihat",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 28,
+      "title": "Al-Ḫakamu",
+      "arabic": "الْحَكَمُ",
+      "translation": "Yang Maha Menetapkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 29,
+      "title": "Al-`Adlu",
+      "arabic": "الْعَدْلُ",
+      "translation": "Yang Mahaadil",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 30,
+      "title": "Al-Lathîfu",
+      "arabic": "اللَّطِيْفُ",
+      "translation": "Yang Mahalembut",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 31,
+      "title": "Al-Khabîru",
+      "arabic": "الْخَبِيْرُ",
+      "translation": "Yang Maha Mengetahui Rahasia",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 32,
+      "title": "Al-Ḫalîmu",
+      "arabic": "الْحَلِيْمُ",
+      "translation": "Yang Maha Penyantun",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 33,
+      "title": "Al-`Adhîmu",
+      "arabic": "الْعَظِيْمُ",
+      "translation": "Yang Mahaagung",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 34,
+      "title": "Al-Ghafûru",
+      "arabic": "الْغَفُوْرُ",
+      "translation": "Yang Maha Pengampun",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 35,
+      "title": "Asy-Syakûru",
+      "arabic": "الشَّكُوْرُ",
+      "translation": "Yang Maha Pembalas Budi (Menghargai)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 36,
+      "title": "Al-`Aliyyu",
+      "arabic": "العَلِيُّ",
+      "translation": "Yang Maha Tinggi",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 37,
+      "title": "Al-Kabîru",
+      "arabic": "الْكَبِيْرُ",
+      "translation": "Yang Maha Besar",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 38,
+      "title": "Al-Ḫafîdhu",
+      "arabic": "الْحَفِيْظُ",
+      "translation": "Yang Maha Menjaga",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 39,
+      "title": "Al-Muqîtu",
+      "arabic": "الْمُقِيْتُ",
+      "translation": "Yang Maha Pemberi Kecukupan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 40,
+      "title": "Al-Ḫasîbu",
+      "arabic": "الْحَسِيْبُ",
+      "translation": "Yang Maha Membuat Perhitungan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 41,
+      "title": "Al-Jalîlu",
+      "arabic": "الْجَلِيْلُ",
+      "translation": "Yang Mahamulia",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 42,
+      "title": "Al-Karîmu",
+      "arabic": "الْكَرِيْمُ",
+      "translation": "Yang Maha Pemurah",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 43,
+      "title": "Ar-Raqîbu",
+      "arabic": "الرَّقِيْبُ",
+      "translation": "Yang Maha Mengawasi",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 44,
+      "title": "Al-Mujîbu",
+      "arabic": "الْمُجِيْبُ",
+      "translation": "Yang Maha Mengabulkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 45,
+      "title": "Al-Wâsi`u",
+      "arabic": "الْوَاسِعُ",
+      "translation": "Yang Maha Luas",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 46,
+      "title": "Al-Ḫakîmu",
+      "arabic": "الْحَكِيْمُ",
+      "translation": "Yang Maha Maka Bijaksana",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 47,
+      "title": "Al-Wadûdu",
+      "arabic": "الْوَدُوْدُ",
+      "translation": "Yang Maha Pencinta",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 48,
+      "title": "Al-Majîdu",
+      "arabic": "الْمَجِيْدُ",
+      "translation": "Yang Maha Mulia",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 49,
+      "title": "Al-Bâ`itsu",
+      "arabic": "الْبَاعِثُ",
+      "translation": "Yang Maha Membangkitkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 50,
+      "title": "Asy-Syahîdu",
+      "arabic": "الشَّهِيْدُ",
+      "translation": "Yang Maha Menyaksikan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 51,
+      "title": "Al-Ḫaqqu",
+      "arabic": "الْحَقُّ",
+      "translation": "Yang Mahabenar",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 52,
+      "title": "Al-Wakîlu",
+      "arabic": "الْوَكِيْلُ",
+      "translation": "Yang Maha Memelihara",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 53,
+      "title": "Al-Qawiyyu",
+      "arabic": "الْقَوِيُّ",
+      "translation": "Yang Mahakuat",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 54,
+      "title": "Al-Matînu",
+      "arabic": "الْمَتِيْنُ",
+      "translation": "Yang Mahakokoh",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 55,
+      "title": "Al-Waliyyu",
+      "arabic": "الْوَلِيُّ",
+      "translation": "Yang Maha Melindungi",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 56,
+      "title": "Al-Ḫamîdu",
+      "arabic": "الْحَمِيْدُ",
+      "translation": "Yang Maha Terpuji",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 57,
+      "title": "Al-Muḫshî",
+      "arabic": "الْمُحْصِيْ",
+      "translation": "Yang Maha Mengalkulasi",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 58,
+      "title": "Al-Mubdi’u",
+      "arabic": "الْمُبْدِئُ",
+      "translation": "Yang Maha Memulai",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 59,
+      "title": "Al-Mu`idu",
+      "arabic": "الْمُعِيْدُ",
+      "translation": "Yang Maha Mengembalikan Kehidupan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 60,
+      "title": "Al-Muḫyi",
+      "arabic": "الْمُحْيِ",
+      "translation": "Yang Maha Menghidupkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 61,
+      "title": "Al-Mumîtu",
+      "arabic": "الْمُمِيْتُ",
+      "translation": "Yang Maha Mematikan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 62,
+      "title": "Al-Ḫayyu",
+      "arabic": "الْحَيُّ",
+      "translation": "Yang Mahahidup",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 63,
+      "title": "Al-Qayyûmu",
+      "arabic": "الْقَيُّوْمُ",
+      "translation": "Yang Mahamandiri",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 64,
+      "title": "Al-Wâjidu",
+      "arabic": "الْوَاجِدُ",
+      "translation": "Yang Maha Penemu",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 65,
+      "title": "Al-Mâjidu",
+      "arabic": "الْمَاجِدُ",
+      "translation": "Yang Mahamulia",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 66,
+      "title": "Al-Wâḫidu",
+      "arabic": "الْوَاحِدُ",
+      "translation": "Yang Maha Tunggal",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 67,
+      "title": "Al-Aḫadu",
+      "arabic": "الْأَحَدُ",
+      "translation": "Yang Maha Esa",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 68,
+      "title": "Ash-Shamadu",
+      "arabic": "الصَّمَدُ",
+      "translation": "Yang Maha Dibutuhkan, Tempat Meminta",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 69,
+      "title": "Al-Qâdiru",
+      "arabic": "الْقَادِرُ",
+      "translation": "Yang Maha Menentukan, Maha Menyeimbangkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 70,
+      "title": "Al-Muqtadiru",
+      "arabic": "الْمُقْتَدِرُ",
+      "translation": "Yang Maha Berkuasa",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 71,
+      "title": "Al-Muqaddimu",
+      "arabic": "الْمُقَدِّمُ",
+      "translation": "Yang Maha Mendahulukan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 72,
+      "title": "Al-Muakhiru",
+      "arabic": "الْمُؤَخِّرُ",
+      "translation": "Yang Maha Mengakhirkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 73,
+      "title": "Al-Awwalu",
+      "arabic": "الْاَوَّلُ",
+      "translation": "Yang Mahaawal",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 74,
+      "title": "Al-Âkhiru",
+      "arabic": "الْآخِرُ",
+      "translation": "Yang Mahaakhir",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 75,
+      "title": "Adh-Dhâhiru",
+      "arabic": "الظَّاهِرُ",
+      "translation": "Yang Mahanyata",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 76,
+      "title": "Al-Bâthinu",
+      "arabic": "الْبَاطِنُ",
+      "translation": "Yang Maha Ghaib",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 77,
+      "title": "Al-Wâlî",
+      "arabic": "الْوَالِي",
+      "translation": "Yang Maha Memerintah",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 78,
+      "title": "Al-Muta`âli",
+      "arabic": "الْمُتَعَالِي",
+      "translation": "Yang Maha Tinggi",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 79,
+      "title": "Al-Barru",
+      "arabic": "الْبَرُّ",
+      "translation": "Yang Maha Penderma",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 80,
+      "title": "At-Tawwabu",
+      "arabic": "التَّوَّابُ",
+      "translation": "Yang Maha Penerima Tobat",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 81,
+      "title": "Al-Muntaqimu",
+      "arabic": "الْمُنْتَقِمُ",
+      "translation": "Yang Maha Penuntut Balas",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 82,
+      "title": "Al-`Afuwwu",
+      "arabic": "الْعَفُوُّ",
+      "translation": "Yang Maha Pemaaf",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 83,
+      "title": "Ar-Ra’ûfu",
+      "arabic": "الرَّؤُوْفُ",
+      "translation": "Yang Maha Pengasih",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 84,
+      "title": "Mâlikul-mulki",
+      "arabic": "مَالِكُ الْمُلْكِ",
+      "translation": "Yang Maha Penguasa Kerajaan (Semesta)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 85,
+      "title": "Dzul-Jalâli wal-Ikram",
+      "arabic": "ذُوْ الْجَلَالِ وَالْاِكْرَامِ",
+      "translation": "Yang Maha Pemilik Kebesaran dan Kemuliaan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 86,
+      "title": "Al-Muqsithu",
+      "arabic": "الْمُقْسِطُ",
+      "translation": "Yang Mahaadil",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 87,
+      "title": "Al-Jâmi`u",
+      "arabic": "الْجَامِعُ",
+      "translation": "Yang Maha Mengumpulkan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 88,
+      "title": "Al-Ghaniyyu",
+      "arabic": "الْغَنِيُّ",
+      "translation": "Yang Maha Berkecukupan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 89,
+      "title": "Al-Mughnî",
+      "arabic": "الْمُغْنِيْ",
+      "translation": "Yang Maha Memberi Kekayaan",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 90,
+      "title": "Al-Mâni`u",
+      "arabic": "الْمَانِعُ",
+      "translation": "Yang Maha Mencegah",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 91,
+      "title": "Adl-Dlâru",
+      "arabic": "الضَّارُ",
+      "translation": "Yang Maha Memberi Derita",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 92,
+      "title": "An-Nâfi`u",
+      "arabic": "النَّافِعُ",
+      "translation": "Yang Maha Memberi Manfaat",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 93,
+      "title": "An-Nûru",
+      "arabic": "النُّوْرُ",
+      "translation": "Yang Maha Bercahaya (Menerangi, Memberi Cahaya)",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 94,
+      "title": "Al-Hâdî",
+      "arabic": "الْهَادِيْ",
+      "translation": "Yang Maha Pemberi Petunjuk",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 95,
+      "title": "Al-Badî`u",
+      "arabic": "الْبَدِيْعُ",
+      "translation": "Yang Maha Pencipta",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 96,
+      "title": "Al-Bâqî",
+      "arabic": "الْبَاقِيْ",
+      "translation": "Yang Mahakekal",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 97,
+      "title": "Al-Wâritsu",
+      "arabic": "الْوَارِثُ",
+      "translation": "Yang Maha Pewaris",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 98,
+      "title": "Ar-Rasyîdu",
+      "arabic": "الرَّشِيْدُ",
+      "translation": "Yang Mahapandai",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    },
+    {
+      "id": 99,
+      "title": "Ash-Shabûru",
+      "arabic": "الصَّبُوْرُ",
+      "translation": "Yang Mahasabar",
+      "reference": "NU Online · Tabel 99 Asmaul Husna",
+      "sourceUrl": "https://nu.or.id/syariah/99-asmaul-husna-dan-artinya-1T8jl"
+    }
+  ]
+}

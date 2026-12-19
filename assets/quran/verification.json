@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "surahCount": 114,
+  "ayahCount": 6236,
+  "surahOrder": "1..114",
+  "ayahOrder": "complete sequential per surah",
+  "nonEmptyArabicAndTranslation": true,
+  "juzCount": 30,
+  "juzCoverage": "complete, contiguous, no gaps or duplicates",
+  "juzBoundariesSource": "Al Quran Cloud API /v1/meta juzs.references (open metadata)",
+  "checkedAt": "2026-10-22T14:14:38Z"
+}

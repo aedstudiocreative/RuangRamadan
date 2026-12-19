@@ -1,0 +1,160 @@
+/* Qibla feature: uses the app's day/night theme tokens and preserves readable text. */
+.qibla-teaser {
+  width: 100%;
+  min-height: 74px;
+  margin: 16px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.qibla-teaser-mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--mint);
+  background: color-mix(in srgb, var(--panel), transparent 10%);
+}
+.qibla-teaser-mark svg { width: 25px; height: 25px; }
+.qibla-teaser-copy { min-width: 0; flex: 1; }
+.qibla-teaser-copy b { display: block; font-size: 15px; font-weight: 600; }
+.qibla-teaser-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.qibla-teaser-action { color: var(--mint); font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+#qibla-dialog {
+  width: min(460px, calc(100vw - 24px));
+  max-width: 460px;
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  padding: 24px;
+  border-radius: 22px;
+}
+#qibla-dialog .qibla-dialog-head { padding-right: 38px; }
+#qibla-dialog h2 { margin: 3px 0 4px; font-size: 24px; line-height: 1.2; }
+#qibla-dialog .qibla-intro { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+#qibla-dialog .qibla-hold-note { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+#qibla-bearing {
+  margin: 15px 0 0;
+  color: var(--text);
+  font-size: 36px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-align: center;
+}
+#qibla-bearing-note { margin: 5px auto 0; max-width: 330px; color: var(--muted); font-size: 13px; line-height: 1.45; text-align: center; }
+.qibla-compass {
+  position: relative;
+  width: min(62vw, 238px);
+  aspect-ratio: 1;
+  margin: 18px auto 10px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--panel), transparent 5%), color-mix(in srgb, var(--bg), transparent 15%));
+  box-shadow: inset 0 0 0 8px color-mix(in srgb, var(--line), transparent 88%), 0 10px 22px var(--shadow);
+}
+.qibla-rose {
+  position: absolute;
+  inset: 13px;
+  border: 1px dashed color-mix(in srgb, var(--muted), transparent 55%);
+  border-radius: 50%;
+  transition: transform 70ms linear;
+  will-change: transform;
+}
+.qibla-cardinal {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.qibla-cardinal.north { left: 50%; top: 8px; color: var(--gold); }
+.qibla-cardinal.east { left: calc(100% - 8px); top: 50%; }
+.qibla-cardinal.south { left: 50%; top: calc(100% - 8px); }
+.qibla-cardinal.west { left: 8px; top: 50%; }
+.qibla-pointer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  transform-origin: 50% 50%;
+  transition: transform 70ms linear;
+}
+.qibla-pointer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 10%;
+  width: 4px;
+  height: 42%;
+  border-radius: 5px;
+  background: linear-gradient(to top, var(--mint), var(--gold));
+  transform: translateX(-50%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--mint), transparent 55%);
+}
+.qibla-pointer::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  width: 0;
+  height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-bottom: 15px solid var(--gold);
+  transform: translateX(-50%);
+}
+.qibla-center {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 1px var(--mint);
+  transform: translate(-50%, -50%);
+}
+#qibla-compass[data-heading-ready="false"] .qibla-cardinal,
+#qibla-compass[data-heading-ready="false"] .qibla-pointer { display: none; }
+#qibla-compass[data-heading-ready="true"] .qibla-cardinal,
+#qibla-compass[data-heading-ready="true"] .qibla-pointer { display: block; }
+.qibla-location,
+.qibla-sensor,
+#qibla-status {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.qibla-state-label { margin: 12px 0 0; color: var(--text); font-size: 13px; font-weight: 600; }
+#qibla-status { padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--panel), transparent 8%); }
+#qibla-status[data-tone="warning"] { border-color: color-mix(in srgb, var(--gold), var(--line) 40%); }
+#qibla-status[data-tone="good"] { border-color: color-mix(in srgb, var(--mint), var(--line) 45%); }
+#qibla-start { width: 100%; min-height: 48px; margin-top: 14px; font-size: 15px; }
+.qibla-privacy { margin: 11px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+#qibla-dialog .close { width: 40px; height: 40px; }
+
+@media (max-width: 360px) {
+  .qibla-teaser { gap: 10px; padding: 13px; }
+  .qibla-teaser-copy small { font-size: 13px; }
+  #qibla-dialog { padding: 20px 18px 18px; }
+  #qibla-bearing { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qibla-rose, .qibla-pointer { transition: none; }
+}

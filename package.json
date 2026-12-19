@@ -1,0 +1,20 @@
+{
+  "name": "ruang-ramadan",
+  "version": "1.3.6",
+  "private": true,
+  "description": "Ruang Ramadan — Qur’an, doa, jadwal salat, kiblat, dan murotal.",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "prepare:android": "node scripts/prepare-android.mjs",
+    "cap:add:android": "cap add android",
+    "cap:sync": "npm run prepare:web && npm run prepare:android && cap sync android",
+    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug --no-daemon"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.1"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/core": "^6.2.1"
+  }
+}

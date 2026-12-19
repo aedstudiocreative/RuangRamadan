@@ -1,0 +1,208 @@
+/* Readability pass: typography and narrow-screen reflow only. Keep visual theme surfaces unchanged. */
+:root {
+  --read-body: 16px;
+  --read-support: 14px;
+  --read-small: 13px;
+  --read-label: 15px;
+}
+body { font-size: var(--read-body); line-height: 1.55; }
+.workspace { min-width: 0; }
+/* Shared hierarchy: preserve heading scale while making supporting copy legible. */
+.intro p,
+.prayer-source,
+.audio-source,
+.apk-preview-note,
+.notice,
+.prayer-location-note,
+.prayer-zone,
+.hint,
+.reminder p,
+.meal-intro p,
+.big-progress p,
+.audio-heading p,
+.audio-status,
+.continue-option,
+#manual-copy-hint { font-size: var(--read-support); line-height: 1.55; }
+.eyebrow,
+.context-kicker { font-size: 12px; line-height: 1.35; letter-spacing: 1.5px; }
+.date-chip,
+.location-pill,
+.prayer-location-button,
+.section-title small,
+.progress-head small,
+.time-mini small,
+.meal-teaser small,
+.check-item small,
+.schedule-row small,
+.field-label,
+.reminder-state,
+.reset-button,
+.preview-only-caption { font-size: var(--read-small); line-height: 1.45; }
+.section-title h2 { font-size: 18px; }
+.progress-head p,
+.meal-teaser b,
+.reminder h3,
+.check-item span,
+.menu-list li,
+.murotal-teaser b { font-size: var(--read-label); line-height: 1.45; }
+.text-button,
+.primary,
+.theme-option,
+#apk-shortcut,
+.preview-badge { font-size: 13px; }
+.hero-sub,
+.hero-bottom,
+.hero .sample-label { font-size: 14px; line-height: 1.45; }
+.prayer-status { font-size: var(--read-small); }
+.prayer-schedule-head h2 { font-size: 21px; }
+.prayer-schedule-head .prayer-date { font-size: 29px; line-height: 1.2; }
+.schedule-row b { font-size: 20px; }
+.schedule-row { min-height: 61px; }
+.prayer-dialog p,
+.prayer-dialog label,
+.dialog-copyright,
+#info p,
+#share-link-dialog p { font-size: var(--read-support); line-height: 1.6; }
+.dialog-copyright,
+.ramadan-copyright { font-size: 12px; letter-spacing: .5px; }
+#hijri-calendar { font-size: 14px; line-height: 1.45; }
+#hijri-calendar small { font-size: 12px; letter-spacing: .25px; }
+#hijri-day, #hijri-date { font-size: inherit; }
+#daily-caption { font-size: 13px; line-height: 1.45; }
+.apk-action-title { font-size: 15px; line-height: 1.35; }
+.apk-action-subtitle { font-size: 13px; line-height: 1.4; }
+.preview-tools-caption h2 { font-size: 18px; }
+.audio-heading h2 { font-size: 26px; }
+.audio-heading .eyebrow { font-size: 12px; }
+.audio-quality { font-size: 13px; }
+.juz-button span { font-size: 14px; }
+.juz-button small { font-size: 13px; }
+.juz-button b { font-size: 21px; }
+.audio-source { line-height: 1.65; }
+.disclaimer { font-size: 12px; line-height: 1.6; }
+/* The old absolute header controls and compact fixed heights are reflowed. */
+.topbar {
+  height: auto;
+  min-height: 128px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.appearance-controls { position: static; grid-column: 1; grid-row: 1; }
+.desktop-caption { grid-column: 2; grid-row: 1; min-width: 0; }
+.preview-calendar { grid-column: 3; grid-row: 1; min-width: 215px; }
+.ramadan-context-row { min-height: 57px; gap: 20px; }
+/* Avoid the extra-wide APK cards becoming cramped at phone widths. */
+.apk-actions { min-width: 0; }
+.apk-action { min-width: 0; }
+.apk-action-copy { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  .workspace { padding-left: 18px; padding-right: 18px; }
+  .topbar,
+  .workspace .topbar { min-height: 136px; height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 42px auto; align-content: center; align-items: center; padding: 36px 0 10px; gap: 8px 10px; }
+  .appearance-controls { position: absolute; top: 8px; left: 0; grid-column: auto; grid-row: auto; }
+  .mobile-brand { grid-column: 1; grid-row: 2; min-width: 0; max-width: none; font-size: 16px; }
+  .desktop-caption { display: none; }
+  .preview-calendar { grid-column: 2; grid-row: 2; min-width: 0; max-width: 194px; width: 100%; position: static; justify-self: end; gap: 5px; }
+  .preview-calendar .preview-badge,
+  #apk-shortcut { font-size: 13px; min-height: 32px; padding: 6px 8px; }
+  .preview-calendar .preview-badge span { display: none; }
+  .ramadan-context-row,
+  .workspace .ramadan-context-row { min-height: 62px; margin-bottom: 8px; gap: 10px; align-items: center; }
+  .context-kicker { max-width: 48%; font-size: 12px; letter-spacing: 1.1px; }
+  #hijri-calendar { max-width: 52%; font-size: 14px; text-align: right; }
+  #hijri-calendar small { font-size: 12px; }
+  .intro p { font-size: 15px; }
+  .hero-sub, .hero-bottom, .hero .sample-label { font-size: 14px; }
+  .hero-bottom { flex-wrap: wrap; row-gap: 6px; }
+  .hero-bottom .text-button { font-size: 13px; }
+  .time-strip { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .time-mini { padding: 13px 10px; gap: 8px; }
+  .time-mini small { font-size: 13px; }
+  .time-mini b { font-size: 20px; }
+  .section-title { align-items: flex-start; }
+  .section-title h2 { font-size: 18px; }
+  .section-title .text-button { font-size: 13px; }
+  .panel { padding: 17px; }
+  .progress-head p, .meal-teaser b, .check-item span, .menu-list li, .murotal-teaser b { font-size: 15px; }
+  .progress-head small, .meal-teaser small, .check-item small, .reminder p, .meal-intro p { font-size: 13px; }
+  .mini-checks span { font-size: 13px; }
+  .quote { font-size: 16px; }
+  .prayer-location-note, .notice { font-size: 14px; }
+  .prayer-source, .audio-source, .apk-preview-note { font-size: 13px; }
+  .prayer-schedule-head .prayer-date { font-size: 26px; }
+  .prayer-zone { font-size: 13px; }
+  .schedule-row { min-height: 62px; }
+  .schedule-row small { font-size: 13px; }
+  .schedule-row b { font-size: 20px; }
+  .apk-actions { grid-template-columns: 1fr; gap: 10px; }
+  .apk-action { min-height: 70px; padding: 13px 12px; }
+  .apk-action-title { font-size: 15px; }
+  .apk-action-subtitle { font-size: 13px; }
+  .audio-player { padding: 18px; }
+  .audio-heading p, .audio-status, .continue-option { font-size: 13px; }
+  .audio-controls { gap: 8px; }
+  .audio-play { min-width: 0; flex: 1; }
+  .juz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .juz-button { padding: 12px 11px; }
+  .juz-button span { font-size: 14px; }
+  .juz-button small { font-size: 12px; }
+  .disclaimer { font-size: 12px; padding-bottom: 132px; }
+  .ramadan-dock .ramadan-copyright { height: 30px; font-size: 12px; }
+  .bottom-nav .nav-btn { font-size: 12px; line-height: 1.25; padding: 6px 2px; }
+}
+@media (max-width: 390px) {
+  .workspace { padding-left: 15px; padding-right: 15px; }
+  .topbar, .workspace .topbar { gap: 6px 7px; }
+  .mobile-brand { font-size: 15px; }
+  .preview-calendar { max-width: 184px; }
+  .preview-calendar .preview-badge, #apk-shortcut { font-size: 12px; padding-left: 6px; padding-right: 6px; }
+  .context-kicker { font-size: 11px; }
+  #hijri-calendar, #hijri-calendar small { font-size: 12px; }
+  .hero { padding-left: 18px; padding-right: 18px; }
+  .time-mini { padding-left: 8px; padding-right: 8px; }
+  .time-mini small { font-size: 12px; }
+  .time-mini b { font-size: 19px; }
+}
+@media (max-width: 360px) {
+  .mobile-brand { font-size: 14px; }
+  .preview-calendar { max-width: 176px; }
+  .preview-calendar .preview-badge, #apk-shortcut { font-size: 11px; }
+  .context-kicker { font-size: 11px; letter-spacing: .8px; }
+  #hijri-calendar, #hijri-calendar small { font-size: 11px; }
+  .time-mini { gap: 5px; }
+  .time-mini small { font-size: 11px; }
+  .time-mini b { font-size: 18px; }
+  .mini-checks { flex-wrap: wrap; }
+  .mini-checks span { font-size: 12px; }
+  .bottom-nav .nav-btn { font-size: 11px; }
+}
+
+/* Complete the small-copy pass, including deeply scoped legacy rules. */
+.workspace main .hero .eyebrow { font-size: 12px; }
+.workspace main .countdown-labels span { font-size: 11px; }
+.workspace main .time-mini small { font-size: 13px; }
+.workspace main .time-mini span { font-size: 11px; }
+.workspace main .murotal-teaser small,
+.workspace main .quote small,
+.workspace main .juz-button small,
+.workspace main #juz-progress-label { font-size: 13px; line-height: 1.5; }
+.workspace .preview-tools-caption > span { font-size: 12px; }
+.workspace .progress-ring span { font-size: 14px; }
+/* This existing label has an inline 8px declaration. */
+.workspace .big-progress .eyebrow { font-size: 11px !important; }
+.workspace .disclaimer { font-size: 13px; }
+@media (max-width: 700px) {
+  .topbar, .workspace .topbar {
+    min-height: 110px;
+    grid-template-rows: auto;
+    padding: 56px 0 10px;
+  }
+  .mobile-brand, .preview-calendar { grid-row: 1; }
+  .workspace .context-kicker { max-width: 42%; }
+  #hijri-calendar { max-width: 58%; font-size: 13px; }
+  #hijri-calendar small { font-size: 13px; }
+  .workspace .intro p { font-size: 16px; }
+}

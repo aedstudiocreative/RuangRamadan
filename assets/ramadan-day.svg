@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
+
+<!-- subtle atmospheric horizon -->
+<path d="M0 548 Q160 528 320 548 T640 540 T960 550 T1200 532 V800H0Z" fill="#eff7f4" opacity=".7"/>
+<!-- fine islamic geometry, deliberately quiet on the left -->
+<g stroke="#7aa999" stroke-width="1" opacity=".34">
+ <path d="M86 194l28-16 28 16v32l-28 16-28-16zM114 178v64M86 210h56M100 186l28 48M128 186l-28 48"/>
+ <path d="M226 110l22-13 22 13v26l-22 13-22-13zM248 97v52M226 123h44"/>
+ <path d="M392 266l30-17 30 17v34l-30 17-30-17zM422 249v68M392 283h60M404 256l36 55M440 256l-36 55"/>
+ <path d="M566 128l24-14 24 14v28l-24 14-24-14zM590 114v56M566 142h48"/>
+</g>
+<!-- stars -->
+<g fill="#4f977f">
+ <path d="M176 102l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" opacity=".7"/>
+ <path d="M334 177l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity=".6"/>
+ <path d="M520 73l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity=".75"/>
+ <path d="M730 174l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" opacity=".55"/>
+ <circle cx="92" cy="310" r="2" opacity=".5"/><circle cx="656" cy="84" r="2" opacity=".55"/><circle cx="820" cy="82" r="2" opacity=".5"/>
+</g>
+<!-- crescent moon, upper right -->
+<path d="M1015 54a78 78 0 1 0 42 143 67 67 0 1 1-42-143Z" fill="#91b97a"/>
+<path d="M1018 61a70 70 0 0 1 17 5" stroke="#70985d" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+<!-- hanging lanterns -->
+<g stroke="#9f861e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M93 0v54"/><path d="M77 54h32l-4 9H81z" fill="#d5eadf"/>
+ <path d="M81 63h24l8 13-8 31H81l-8-31z" fill="#d9ebda"/>
+ <path d="M73 76h32M77 94h24M85 63v44M97 63v44" opacity=".8"/>
+ <path d="M93 107v22"/>
+ <path d="M1136 0v44"/><path d="M1122 44h28l-4 8h-20z" fill="#d5eadf"/>
+ <path d="M1126 52h20l7 12-7 28h-20l-7-28z" fill="#d9ebda"/>
+ <path d="M1119 65h34M1123 82h26M1132 52v40M1142 52v40" opacity=".8"/>
+ <path d="M1136 92v22"/>
+</g>
+<!-- distant minarets and layered mosque silhouette -->
+<g fill="#c6e3d8">
+ <path d="M720 800V492h28v-22h-28l14-20 14 20h-12v330z"/>
+ <path d="M744 800V488h12v-56h7l7-19 7 19h7v56h12v312z"/>
+ <path d="M804 800V396h20v-19h-20l10-17 10 17h-8v423z"/>
+ <path d="M1070 800V456h22v-20h-22l11-19 11 19h-8v364z"/>
+ <path d="M1103 800V405h16v-17l8-18 8 18v17h16v395z"/>
+</g>
+<g fill="#c1e2d4">
+ <path d="M636 800V610q0-119 119-119t119 119v190z"/>
+ <path d="M822 800V578q0-139 139-139t139 139v222z"/>
+</g>
+<!-- dominant foreground mosque -->
+<g fill="#c5e3d6">
+ <path d="M512 800V625q0-126 142-126t142 126v175z"/>
+ <path d="M470 800V693h28v-34h38v34h28v107zM788 800V679h34v-28h38v28h34v121z"/>
+ <path d="M563 800V640h182v160z"/>
+ <path d="M530 625q124-116 248 0Z" fill="#b3d7c6"/>
+ <path d="M574 501q80-92 160 0Z" fill="#aed5c2"/>
+ <path d="M653 502v-39h14v-17h-14l7-17 7 17h-6v56z" fill="#a1c9b7"/>
+ <path d="M656 430q4-8 8 0Z" fill="#4f977f" opacity=".7"/>
+</g>
+<!-- arches and warm-free emerald openings -->
+<g fill="#f6faf9">
+ <path d="M581 800V700q0-38 31-38t31 38v100zM650 800V700q0-38 31-38t31 38v100z"/>
+ <path d="M850 800V654q0-38 31-38t31 38v146zM930 800V654q0-38 31-38t31 38v146z"/>
+</g>
+<!-- low foreground -->
+<path d="M0 766q180-20 350 0t340 0q190-20 510 0v34H0Z" fill="#deeee7"/>
+</svg>
