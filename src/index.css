@@ -20,8 +20,9 @@ html[data-theme="light"] {
   --gold-soft: rgba(165, 121, 24, 0.14);
   --active-bg: rgba(208, 240, 228, 0.52);
   --shadow-color: rgba(15, 62, 52, 0.16);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-brand: "Reem Kufi", "El Messiri", Georgia, serif;
+  --font-display: "El Messiri", "Reem Kufi", Georgia, serif;
+  --font-sans: "El Messiri", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-arabic: "Amiri", "Traditional Arabic", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -86,6 +87,11 @@ html[data-theme="dark"] {
 }
 
 /* Typography helpers */
+.font-brand {
+  font-family: var(--font-brand);
+  letter-spacing: 0.015em;
+}
+
 .font-display {
   font-family: var(--font-display);
 }
@@ -242,8 +248,24 @@ html[data-theme="dark"] .ramadan-panel-interactive {
   animation: view-rise 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes quote-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.quote-fade {
+  animation: quote-fade 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .view-enter {
+  .view-enter,
+  .quote-fade {
     animation: none;
   }
 }

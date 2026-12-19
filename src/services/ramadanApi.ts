@@ -2,7 +2,15 @@ import {DoaItem, QuranIndexData, SurahDetail, SurahSummary} from '../types/ramad
 
 const cache = new Map<string, any>();
 
-export async function fetchLocalDoaCatalog(type: 'harian' | 'dzikir' | 'asmaul-husna'): Promise<DoaItem[]> {
+export interface RotatingQuoteItem {
+  text: string;
+  source: string;
+  arabic?: string;
+}
+
+export async function fetchLocalDoaCatalog(
+  type: 'harian' | 'dzikir' | 'doa-hikmah' | 'asmaul-husna'
+): Promise<DoaItem[]> {
   const key = `local-doa-${type}`;
   if (cache.has(key)) return cache.get(key);
   const res = await fetch(`/data/${type}.json`);
@@ -16,20 +24,55 @@ export async function fetchLocalDoaCatalog(type: 'harian' | 'dzikir' | 'asmaul-h
 export async function fetchRemoteDoaCatalog(): Promise<DoaItem[]> {
   const key = 'remote-doa-all';
   if (cache.has(key)) return cache.get(key);
-  const res = await fetch('https://equran.id/api/doa');
-  if (!res.ok) throw new Error('Gagal memuat katalog Doa EQuran.id.');
+  try {
+    const res = await fetch('https://equran.id/api/doa');
+    if (res.ok) {
+      const json = await res.json();
+      const rawList: any[] = Array.isArray(json?.data) ? json.data : [];
+      if (rawList.length > 0) {
+        const items: DoaItem[] = rawList.map((d) => ({
+          id: `equran-${d.id}`,
+          title: d.nama || d.title || 'Doa',
+          arabic: d.ar || d.arab || '',
+          latin: d.tr || d.latin || '',
+          translation: d.idn || d.terjemah || '',
+          reference: d.tentang || '',
+          group: d.grup || 'Umum',
+          sourceUrl: 'https://equran.id/api/doa',
+        }));
+        cache.set(key, items);
+        return items;
+      }
+    }
+  } catch {
+    // Fallback to bundled offline copy below
+  }
+  const fallbackRes = await fetch('/data/equran-doa.json');
+  if (!fallbackRes.ok) throw new Error('Gagal memuat katalog Doa EQuran.id.');
+  const fallbackJson = await fallbackRes.json();
+  const fallbackItems: DoaItem[] = Array.isArray(fallbackJson?.items) ? fallbackJson.items : [];
+  cache.set(key, fallbackItems);
+  return fallbackItems;
+}
+
+export async function fetchMutiaraIslami(): Promise<RotatingQuoteItem[]> {
+  const key = 'mutiara-islami';
+  if (cache.has(key)) return cache.get(key);
+  const res = await fetch('/data/mutiara-islami.json');
+  if (!res.ok) throw new Error('Gagal memuat katalog mutiara Islami.');
   const json = await res.json();
-  const rawList: any[] = Array.isArray(json?.data) ? json.data : [];
-  const items: DoaItem[] = rawList.map((d) => ({
-    id: `equran-${d.id}`,
-    title: d.nama || d.title || 'Doa',
-    arabic: d.ar || d.arab || '',
-    latin: d.tr || d.latin || '',
-    translation: d.idn || d.terjemah || '',
-    reference: d.tentang || '',
-    group: d.grup || 'Umum',
-    sourceUrl: 'https://equran.id/api/doa',
-  }));
+  const items: RotatingQuoteItem[] = Array.isArray(json?.items) ? json.items : [];
+  cache.set(key, items);
+  return items;
+}
+
+export async function fetchAyatPilihan(): Promise<RotatingQuoteItem[]> {
+  const key = 'ayat-pilihan';
+  if (cache.has(key)) return cache.get(key);
+  const res = await fetch('/data/ayat-pilihan.json');
+  if (!res.ok) throw new Error('Gagal memuat ayat pilihan Al-Qur’an.');
+  const json = await res.json();
+  const items: RotatingQuoteItem[] = Array.isArray(json?.items) ? json.items : [];
   cache.set(key, items);
   return items;
 }

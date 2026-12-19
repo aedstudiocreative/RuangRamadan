@@ -20,7 +20,8 @@ import {
 import {
   detectGPSLocation,
   fetchMonthlySchedule,
-  findDefaultJakartaCity,
+  findDefaultMalangbongCity,
+  MALANGBONG_COORDS,
   getSavedLocation,
   getTimezoneAbbr,
   loadCities,
@@ -292,21 +293,23 @@ export default function App() {
     }
   }, [meals]);
 
-  // Load city list & resolve default Jakarta ID accurately
+  // Load city list & resolve default Malangbong, Kab. Garut ID accurately
   useEffect(() => {
     let active = true;
     loadCities().then((list) => {
       if (!active) return;
       setCities(list);
       if (location.mode === 'city' && (!location.cityId || !list.some((c) => c.id === location.cityId))) {
-        const def = findDefaultJakartaCity(list);
+        const def = findDefaultMalangbongCity(list);
         if (def) {
           const updated: LocationState = {
             mode: 'city',
-            label: def.lokasi,
-            sublabel: 'Kemenag RI · WIB',
+            label: def.lokasi.includes('MALANGBONG') ? 'Malangbong, Kab. Garut' : def.lokasi,
+            sublabel: 'Jawa Barat · Bimas Islam Kemenag RI · WIB',
             timezone: 'Asia/Jakarta',
             cityId: def.id,
+            lat: MALANGBONG_COORDS.lat,
+            lon: MALANGBONG_COORDS.lon,
           };
           setLocation(updated);
           saveLocation(updated);
@@ -412,12 +415,16 @@ export default function App() {
     } else if (/AMBON|JAYAPURA|SORONG|TERNATE|TIDORE|MANOKWARI|TIMIKA|MERAUKE|MALUKU|PAPUA/.test(label)) {
       tz = 'Asia/Jayapura';
     }
+    const isMalangbong = label.toUpperCase().includes('MALANGBONG');
     const next: LocationState = {
       mode: 'city',
-      label,
-      sublabel: `Kemenag RI · ${getTimezoneAbbr(tz)}`,
+      label: isMalangbong ? 'Malangbong, Kab. Garut' : label,
+      sublabel: isMalangbong
+        ? `Jawa Barat · Bimas Islam Kemenag RI · ${getTimezoneAbbr(tz)}`
+        : `Bimas Islam Kemenag RI · ${getTimezoneAbbr(tz)}`,
       timezone: tz,
       cityId: city.id,
+      ...(isMalangbong ? MALANGBONG_COORDS : {}),
     };
     setLocation(next);
     saveLocation(next);
@@ -552,7 +559,7 @@ export default function App() {
             </div>
           </div>
 
-          <main className="flex-1 pb-6 lg:pb-10">
+          <main className="flex-1 pb-4 lg:pb-6">
             {activeTab === 'beranda' && (
               <HomeView
                 titleTop={calendarInfo.titleTop}
@@ -629,15 +636,8 @@ export default function App() {
             )}
           </main>
 
-          <footer className="flex flex-col sm:flex-row items-center justify-between gap-2 pt-5 pb-24 lg:pb-6 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
+          <footer className="flex items-center justify-center pt-4 pb-[72px] lg:pb-4 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
             <span>@ {currentYear} | Aed Studio Creative</span>
-            <button
-              type="button"
-              onClick={() => setDedicationOpen(true)}
-              className="hover:text-[var(--mint)] transition-colors"
-            >
-              Persembahan untuk kedua orang tua
-            </button>
           </footer>
         </div>
       </div>

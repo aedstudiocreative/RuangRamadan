@@ -38,10 +38,13 @@ export function Sidebar({activeTab, onSelectTab, onOpenQibla, locationLabel}: Si
           <MoonStar className="w-5 h-5" />
         </span>
         <span className="leading-tight">
-          <span className="block text-[15px] font-medium text-[var(--text)]">
-            Ruang <strong className="font-semibold">Ramadan</strong>
+          <span className="flex items-center gap-1.5 font-brand text-[18px] font-semibold text-[var(--text)]">
+            <span>
+              Ruang <span className="text-[var(--mint)]">Ramadan</span>
+            </span>
+            <span className="text-[var(--gold)] text-[13px] leading-none" aria-hidden="true">✦</span>
           </span>
-          <span className="block text-[11px] text-[var(--muted)] mt-1">
+          <span className="block text-[11px] text-[var(--muted)] mt-0.5">
             Lebih dekat. Lebih bermakna.
           </span>
         </span>

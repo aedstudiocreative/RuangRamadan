@@ -178,7 +178,7 @@ export function ScheduleView({
                 setCityQuery(e.target.value);
                 setShowCityList(true);
               }}
-              placeholder="Cari kota: Bandung, Surabaya, Medan, Makassar, Garut..."
+              placeholder="Cari kota: Malangbong, Garut, Bandung, Tasikmalaya, Surabaya..."
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
             />
           </div>

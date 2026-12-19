@@ -53,18 +53,22 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
             <p className="text-[12px] font-medium text-[var(--mint)]">Tentang aplikasi</p>
             <h2
               id="about-modal-title"
-              className="font-display text-[30px] leading-tight text-[var(--text)] mt-1"
+              className="font-brand text-[30px] leading-tight text-[var(--text)] mt-1 flex items-center gap-2"
             >
-              Ruang <em className="italic font-normal text-[var(--mint)]">Ramadan.</em>
+              <span>
+                Ruang <span className="text-[var(--mint)]">Ramadan</span>
+              </span>
+              <span className="text-[var(--gold)] text-[18px] leading-none" aria-hidden="true">✦</span>
             </h2>
           </div>
 
           <div className="space-y-3.5 text-[13px] text-[var(--muted)] leading-relaxed">
             <p>
               <strong className="text-[var(--text)]">Jadwal Sholat &amp; Imsakiyah Akurat:</strong>{' '}
-              Otomatis mendeteksi lokasi GPS akurat (Aladhan API dengan metode Kemenag RI) atau
-              pilih manual lebih dari 500 kabupaten/kota Indonesia dari sumber resmi MyQuran v3
-              (Bimas Islam Kemenag). Data disimpan sementara di perangkat untuk akses offline.
+              Berlokasi awal di Malangbong, Kab. Garut dan mendukung deteksi GPS otomatis atau
+              pilihan 500+ kabupaten/kota Indonesia. Data diambil berlapis dari sumber resmi Bimas
+              Islam Kemenag RI (MyQuran v3, EQuran.id v2, dan MyQuran v2) dengan cadangan Aladhan
+              API metode Kemenag RI + ihtiyat +2 menit serta penyimpanan offline.
             </p>
             <p>
               <strong className="text-[var(--text)]">Notifikasi &amp; Adzan Penuh:</strong>{' '}
@@ -75,9 +79,9 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
             </p>
             <p>
               <strong className="text-[var(--text)]">Al-Qur’an, Do’a &amp; Murotal:</strong> Memuat
-              114 surah dan terjemahan Indonesia dari EQuran.id, katalog 227 doa harian, dzikir, 99
-              Asmaul Husna, serta murotal streaming 30 juz oleh Mishary Rashid Alafasy (Al Quran
-              Cloud CDN).
+              114 surah dan terjemahan Indonesia dari EQuran.id, lebih dari 1.050 dzikir, 1.512 doa
+              hikmah per kategori, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id (tersedia
+              offline), serta murotal streaming 30 juz oleh Mishary Rashid Alafasy.
             </p>
             <p>
               <strong className="text-[var(--text)]">Kompas Kiblat &amp; Widget:</strong> Menghitung

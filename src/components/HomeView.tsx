@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -20,6 +20,11 @@ import {
   NavTab,
   NotifiablePrayerKey,
 } from '../types/ramadan';
+import {
+  fetchAyatPilihan,
+  fetchMutiaraIslami,
+  RotatingQuoteItem,
+} from '../services/ramadanApi';
 import {IftarCountdownWidget} from './IftarCountdownWidget';
 
 interface HomeViewProps {
@@ -76,6 +81,49 @@ export function HomeView({
 }: HomeViewProps) {
   const [mealTab, setMealTab] = useState<'sahur' | 'buka'>('sahur');
   const [mealInput, setMealInput] = useState('');
+  const [pearls, setPearls] = useState<RotatingQuoteItem[]>([]);
+  const [pearlIdx, setPearlIdx] = useState(0);
+  const [ayatList, setAyatList] = useState<RotatingQuoteItem[]>([]);
+  const [ayatIdx, setAyatIdx] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchMutiaraIslami()
+      .then((list) => {
+        if (active && list.length > 0) setPearls(list);
+      })
+      .catch(() => {});
+    fetchAyatPilihan()
+      .then((list) => {
+        if (active && list.length > 0) setAyatList(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (pearls.length <= 1 && ayatList.length <= 1) return;
+    const timer = window.setInterval(() => {
+      if (pearls.length > 1) {
+        setPearlIdx((prev) => (prev + 1) % pearls.length);
+      }
+      if (ayatList.length > 1) {
+        setAyatIdx((prev) => (prev + 1) % ayatList.length);
+      }
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [pearls.length, ayatList.length]);
+
+  const currentPearl = pearls[pearlIdx] || {
+    text: 'Temani harimu dengan niat baik dan langkah kecil; setiap amal tulus akan menemukan jalannya menuju berkah.',
+    source: 'Mutiara Harian',
+  };
+  const currentAyat: RotatingQuoteItem = ayatList[ayatIdx] || {
+    text: quote.text,
+    source: quote.source,
+  };
 
   const completedCount = habits.filter((h) => h.done).length;
   const habitPct = Math.round((completedCount / Math.max(1, habits.length)) * 100);
@@ -97,12 +145,14 @@ export function HomeView({
           <br />
           <em className="italic font-normal text-[var(--mint)]">{titleBottom}</em>
         </h1>
-        <p className="mt-3 text-[15px] text-[var(--muted)] max-w-xl">
-          Temani harimu dengan niat baik dan langkah kecil.
-        </p>
-        <p className="mt-1.5 text-[12px] text-[var(--muted)]/80">
-          Renungan hari ini · Berganti setiap hari, {tzLabel}
-        </p>
+        <div key={`pearl-${pearlIdx}`} className="quote-fade mt-3 max-w-xl">
+          <p className="text-[15px] text-[var(--muted)] leading-relaxed">
+            {currentPearl.text}
+          </p>
+          <p className="mt-1.5 text-[12px] text-[var(--muted)]/80">
+            Mutiara Islami · Berganti otomatis tiap 10 detik · {tzLabel}
+          </p>
+        </div>
       </div>
 
       {/* Featured real-time Iftar / Imsak countdown widget */}
@@ -225,10 +275,10 @@ export function HomeView({
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-[14px] font-semibold text-[var(--text)]">
-                Doa, dzikir &amp; Asmaul Husna
+                Doa, dzikir &amp; doa hikmah
               </span>
               <span className="block text-[12px] text-[var(--muted)] truncate mt-0.5">
-                Arab &amp; arti Indonesia · 227 katalog doa
+                1.050+ dzikir · 1.512+ doa hikmah · 99 Asmaul Husna
               </span>
             </span>
             <ArrowRight className="w-4 h-4 text-[var(--muted)] shrink-0" />
@@ -428,12 +478,21 @@ export function HomeView({
         </section>
       </div>
 
-      {/* Daily serene quote */}
-      <blockquote className="py-6 border-t border-[var(--line)] text-center max-w-xl mx-auto">
-        <p className="font-display italic text-[20px] sm:text-[23px] leading-relaxed text-[var(--text)]">
-          “{quote.text}”
-        </p>
-        <footer className="mt-2.5 text-[12px] text-[var(--muted)]">{quote.source}</footer>
+      {/* Auto-rotating verified Qur'an verse */}
+      <blockquote className="pt-6 pb-2 border-t border-[var(--line)] text-center max-w-2xl mx-auto">
+        <div key={`ayat-${ayatIdx}`} className="quote-fade">
+          {currentAyat.arabic && (
+            <p className="font-arabic text-[22px] sm:text-[26px] leading-[2] text-[var(--mint)] mb-2">
+              {currentAyat.arabic}
+            </p>
+          )}
+          <p className="font-display italic text-[19px] sm:text-[22px] leading-relaxed text-[var(--text)]">
+            “{currentAyat.text}”
+          </p>
+          <footer className="mt-2 text-[12px] text-[var(--muted)]">
+            {currentAyat.source} · Berganti otomatis tiap 10 detik
+          </footer>
+        </div>
       </blockquote>
     </div>
   );

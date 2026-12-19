@@ -25,10 +25,13 @@ export function TopBar({
         <button
           type="button"
           onClick={onBrandClick}
-          className="lg:hidden flex items-center gap-2 text-[15px] font-semibold text-[var(--text)] whitespace-nowrap shrink-0"
+          className="lg:hidden flex items-center gap-2 font-brand text-[18px] font-semibold text-[var(--text)] whitespace-nowrap shrink-0"
         >
           <MoonStar className="w-5 h-5 text-[var(--mint)]" />
-          <span>Ruang Ramadan</span>
+          <span>
+            Ruang <span className="text-[var(--mint)]">Ramadan</span>
+          </span>
+          <span className="text-[var(--gold)] text-[12px] leading-none" aria-hidden="true">✦</span>
         </button>
 
         <div

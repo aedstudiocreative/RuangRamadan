@@ -3,7 +3,7 @@ import {Check, Copy, Loader2, Search} from 'lucide-react';
 import {DoaItem} from '../types/ramadan';
 import {fetchLocalDoaCatalog, fetchRemoteDoaCatalog} from '../services/ramadanApi';
 
-type DoaTab = 'harian' | 'dzikir' | 'asma' | 'semua';
+type DoaTab = 'harian' | 'dzikir' | 'hikmah' | 'asma' | 'semua';
 
 interface DoaViewProps {
   onToast: (msg: string) => void;
@@ -11,6 +11,7 @@ interface DoaViewProps {
 
 export function DoaView({onToast}: DoaViewProps) {
   const [tab, setTab] = useState<DoaTab>('harian');
+  const [selectedGroup, setSelectedGroup] = useState<string>('Semua');
   const [query, setQuery] = useState('');
   const [items, setItems] = useState<DoaItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -22,6 +23,7 @@ export function DoaView({onToast}: DoaViewProps) {
     let active = true;
     setLoading(true);
     setError('');
+    setSelectedGroup('Semua');
     setLimit(24);
 
     const load = async () => {
@@ -29,6 +31,7 @@ export function DoaView({onToast}: DoaViewProps) {
         let data: DoaItem[] = [];
         if (tab === 'harian') data = await fetchLocalDoaCatalog('harian');
         else if (tab === 'dzikir') data = await fetchLocalDoaCatalog('dzikir');
+        else if (tab === 'hikmah') data = await fetchLocalDoaCatalog('doa-hikmah');
         else if (tab === 'asma') data = await fetchLocalDoaCatalog('asmaul-husna');
         else data = await fetchRemoteDoaCatalog();
         if (active) setItems(data);
@@ -44,17 +47,31 @@ export function DoaView({onToast}: DoaViewProps) {
     };
   }, [tab]);
 
+  const groupStats = useMemo(() => {
+    if (tab === 'asma') return [];
+    const counts = new Map<string, number>();
+    for (const item of items) {
+      const g = (item.group || 'Umum').trim();
+      counts.set(g, (counts.get(g) || 0) + 1);
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [items, tab]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (d) =>
+    return items.filter((d) => {
+      if (selectedGroup !== 'Semua' && (d.group || 'Umum').trim() !== selectedGroup) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         d.title.toLowerCase().includes(q) ||
         d.translation.toLowerCase().includes(q) ||
         (d.group && d.group.toLowerCase().includes(q)) ||
         (d.latin && d.latin.toLowerCase().includes(q))
-    );
-  }, [items, query]);
+      );
+    });
+  }, [items, query, selectedGroup]);
 
   const copyDoa = async (item: DoaItem) => {
     const text = `${item.title}\n\n${item.arabic}\n${item.latin ? `\n${item.latin}\n` : ''}\nArtinya: ${item.translation}`;
@@ -71,14 +88,15 @@ export function DoaView({onToast}: DoaViewProps) {
   return (
     <div className="space-y-6 view-enter">
       <div>
-        <p className="text-[12px] font-medium text-[var(--mint)]">Doa, dzikir &amp; Asmaul Husna</p>
+        <p className="text-[12px] font-medium text-[var(--mint)]">Doa, dzikir &amp; doa hikmah</p>
         <h1 className="mt-1 font-display text-[32px] sm:text-[40px] leading-[1.12] text-[var(--text)]">
           Langitkan doa.
           <br />
           <em className="italic font-normal text-[var(--mint)]">Tenangkan jiwa.</em>
         </h1>
-        <p className="mt-2.5 text-[14px] text-[var(--muted)] max-w-xl">
-          Kumpulan doa harian, dzikir, 99 Asmaul Husna, dan katalog lengkap 227 doa dari EQuran.id.
+        <p className="mt-2.5 text-[14px] text-[var(--muted)] max-w-2xl">
+          Pustaka lengkap offline berisi 1.050+ dzikir, 1.512+ doa hikmah per kategori, 219 doa
+          harian, 99 Asmaul Husna, dan 227 katalog doa dari EQuran.id.
         </p>
       </div>
 
@@ -87,8 +105,9 @@ export function DoaView({onToast}: DoaViewProps) {
         {([
           {id: 'harian', label: 'Doa Harian'},
           {id: 'dzikir', label: 'Dzikir'},
+          {id: 'hikmah', label: 'Doa Hikmah'},
           {id: 'asma', label: 'Asmaul Husna'},
-          {id: 'semua', label: 'Semua Doa (API)'},
+          {id: 'semua', label: 'Semua Doa'},
         ] as const).map((t) => (
           <button
             key={t.id}
@@ -111,11 +130,54 @@ export function DoaView({onToast}: DoaViewProps) {
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari doa makan, tidur, berbuka puasa, istighfar, atau nama Asmaul Husna..."
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setLimit(24);
+          }}
+          placeholder="Cari doa makan, rezeki, istighfar, shalawat, ketenangan hati, atau Asmaul Husna..."
           className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
         />
       </div>
+
+      {/* Category filter row (shown when tab has multiple groups) */}
+      {!loading && !error && groupStats.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedGroup('Semua');
+              setLimit(24);
+            }}
+            className={`px-3 py-1.5 rounded-xl text-[12px] font-medium border transition-colors whitespace-nowrap ${
+              selectedGroup === 'Semua'
+                ? 'bg-[var(--mint)] text-white dark:text-[#071718] border-[var(--mint)]'
+                : 'bg-[var(--panel)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
+            }`}
+          >
+            Semua ({items.length.toLocaleString('id-ID')})
+          </button>
+          {groupStats.map(([groupName, count]) => {
+            const active = selectedGroup === groupName;
+            return (
+              <button
+                key={groupName}
+                type="button"
+                onClick={() => {
+                  setSelectedGroup(groupName);
+                  setLimit(24);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-[12px] font-medium border transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[var(--active-bg)] text-[var(--mint)] border-[var(--line-strong)]'
+                    : 'bg-[var(--panel)] text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
+                }`}
+              >
+                {groupName} ({count.toLocaleString('id-ID')})
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {loading ? (
         <div className="py-12 flex items-center justify-center gap-2 text-[var(--muted)] text-[14px]">
@@ -149,6 +211,12 @@ export function DoaView({onToast}: DoaViewProps) {
         </div>
       ) : (
         <div className="space-y-4">
+          <p className="text-[12px] text-[var(--muted)]">
+            Menampilkan {Math.min(limit, filtered.length).toLocaleString('id-ID')} dari{' '}
+            {filtered.length.toLocaleString('id-ID')} bacaan
+            {selectedGroup !== 'Semua' ? ` · Kategori ${selectedGroup}` : ''}
+          </p>
+
           {filtered.slice(0, limit).map((item) => (
             <article key={item.id} className="ramadan-panel rounded-3xl p-5 sm:p-6 space-y-3">
               <div className="flex items-start justify-between gap-3">
@@ -197,7 +265,7 @@ export function DoaView({onToast}: DoaViewProps) {
               onClick={() => setLimit((l) => l + 24)}
               className="w-full py-3 rounded-2xl border border-[var(--line-strong)] bg-[var(--panel)] text-[13px] font-medium text-[var(--mint)] hover:bg-[var(--panel-hover)] transition-colors"
             >
-              Muat lebih banyak ({filtered.length - limit} tersisa)
+              Muat lebih banyak ({(filtered.length - limit).toLocaleString('id-ID')} tersisa)
             </button>
           )}
         </div>

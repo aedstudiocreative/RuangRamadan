@@ -16,3 +16,9 @@ keystore.properties
 android/app/signing.keystore
 android/app/release.keystore
 android/local.properties
+
+# Temporary dev/build & uploaded screenshot assets
+dev-dist/
+public/assets/aistudio/
+public/*.zip
+
