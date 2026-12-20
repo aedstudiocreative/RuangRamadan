@@ -275,10 +275,10 @@ export function HomeView({
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-[14px] font-semibold text-[var(--text)]">
-                Doa, dzikir &amp; doa hikmah
+                Doa, dzikir &amp; shalawat Nabi
               </span>
               <span className="block text-[12px] text-[var(--muted)] truncate mt-0.5">
-                1.050+ dzikir · 1.512+ doa hikmah · 99 Asmaul Husna
+                384 doa &amp; hikmah · 204 dzikir · 37 shalawat terverifikasi
               </span>
             </span>
             <ArrowRight className="w-4 h-4 text-[var(--muted)] shrink-0" />

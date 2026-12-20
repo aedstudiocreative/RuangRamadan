@@ -1,0 +1,342 @@
+{
+  "source": "Al-Qur’an (QS. Al-Ahzab: 56), Hadits Shahih (Bukhari, Muslim, Abu Dawud, Tirmidzi), & Kitab Shalawat Ma’tsur",
+  "curated": true,
+  "verified": true,
+  "count": 37,
+  "items": [
+    {
+      "id": "sh-quran-33-56",
+      "title": "Perintah Bershalawat dalam Al-Qur’an",
+      "arabic": "اِنَّ اللّٰهَ وَمَلٰۤىِٕكَتَهٗ يُصَلُّوْنَ عَلَى النَّبِيِّۗ  يٰٓاَيُّهَا الَّذِيْنَ اٰمَنُوْا صَلُّوْا عَلَيْهِ وَسَلِّمُوْا تَسْلِيْمًا ",
+      "latin": "Innallāha wa malā'ikatahū yuṣallūna ‘alan-nabiyy(i), yā ayyuhal-lażīna āmanū ṣallū ‘alaihi wa sallimū taslīmā(n).",
+      "translation": "Sesungguhnya Allah dan para malaikat-Nya berselawat untuk Nabi. Wahai orang-orang yang beriman, berselawatlah kamu untuk Nabi dan ucapkanlah salam dengan penuh penghormatan kepadanya.",
+      "reference": "QS. Al-Ahzab: 56 · Terjemahan Kemenag RI",
+      "group": "Shalawat Ma’tsur (Hadits)",
+      "sourceUrl": "https://equran.id/surat/33#56"
+    },
+    {
+      "id": "sh-1",
+      "title": "Shalawat Ibrahimiyah",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَجِيْدٌ. اَللّٰهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَجِيْدٌ",
+      "latin": "Allāhumma shalli ‘alā Muhammadin wa ‘alā āli Muhammad, kamā shallaita ‘alā Ibrāhīma wa ‘alā āli Ibrāhīm, innaka hamīdun majīd. Allāhumma bārik ‘alā Muhammadin wa ‘alā āli Muhammad, kamā bārakta ‘alā Ibrāhīma wa ‘alā āli Ibrāhīm, innaka hamīdun majīd.",
+      "translation": "Ya Allah, limpahkanlah rahmat (shalawat) kepada Nabi Muhammad dan keluarga Nabi Muhammad, sebagaimana Engkau telah melimpahkan rahmat kepada Nabi Ibrahim dan keluarga Nabi Ibrahim. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia. Ya Allah, limpahkanlah keberkahan kepada Nabi Muhammad dan keluarga Nabi Muhammad, sebagaimana Engkau telah memberkahi Nabi Ibrahim dan keluarga Nabi Ibrahim. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia.",
+      "reference": "HR. Al-Bukhari no. 3370 & Muslim no. 406 · Shalawat paling shahih (tasyahud akhir)",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-2",
+      "title": "Shalawat Ma’tsur Riwayat Bukhari (Ringkas)",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَأَزْوَاجِهِ وَذُرِّيَّتِهِ، كَمَا صَلَّيْتَ عَلَى آلِ إِبْرَاهِيْمَ، وَبَارِكْ عَلَى مُحَمَّدٍ وَأَزْوَاجِهِ وَذُرِّيَّتِهِ، كَمَا بَارَكْتَ عَلَى آلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَجِيْدٌ",
+      "latin": "Allāhumma shalli ‘alā Muhammadin wa azwājihī wa dzurriyyatih, kamā shallaita ‘alā āli Ibrāhīm, wa bārik ‘alā Muhammadin wa azwājihī wa dzurriyyatih, kamā bārakta ‘alā āli Ibrāhīm, innaka hamīdun majīd.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada Nabi Muhammad, istri-istri beliau, dan keturunan beliau, sebagaimana Engkau telah melimpahkan shalawat kepada keluarga Ibrahim. Dan berkahilah Nabi Muhammad, istri-istri beliau, dan keturunan beliau, sebagaimana Engkau telah memberkahi keluarga Ibrahim. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia.",
+      "reference": "HR. Al-Bukhari no. 3369 & Muslim no. 407",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-3",
+      "title": "Shalawat Riwayat Muslim (An-Nabi)",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ، وَبَارِكْ عَلَى مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيْمَ وَعَلَى آلِ إِبْرَاهِيْمَ، إِنَّكَ حَمِيْدٌ مَجِيْدٌ",
+      "latin": "Allāhumma shalli ‘alā Muhammadin-nabiyyil-ummiyyi wa ‘alā āli Muhammad, kamā shallaita ‘alā Ibrāhīma wa ‘alā āli Ibrāhīm, wa bārik ‘alā Muhammadin-nabiyyil-ummiyyi wa ‘alā āli Muhammad, kamā bārakta ‘alā Ibrāhīma wa ‘alā āli Ibrāhīm, innaka hamīdun majīd.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada Muhammad, Nabi yang ummi, dan kepada keluarga Muhammad, sebagaimana Engkau telah bershalawat kepada Ibrahim dan keluarga Ibrahim. Dan limpahkanlah keberkahan kepada Muhammad, Nabi yang ummi, dan keluarga Muhammad, sebagaimana Engkau telah memberkahi Ibrahim dan keluarga Ibrahim. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia.",
+      "reference": "HR. Abu Dawud no. 981 & Ibnu Hibban · Dishahihkan Al-Hakim",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-4",
+      "title": "Shalawat Riwayat Ibnu Mas’ud (Hari Kiamat)",
+      "arabic": "اَللّٰهُمَّ اجْعَلْ صَلَوَاتِكَ وَرَحْمَتَكَ وَبَرَكَاتِكَ عَلَى سَيِّدِ الْمُرْسَلِيْنَ، وَإِمَامِ الْمُتَّقِيْنَ، وَخَاتَمِ النَّبِيِّيْنَ، مُحَمَّدٍ عَبْدِكَ وَرَسُوْلِكَ",
+      "latin": "Allāhummaj‘al shalawātika wa rahmataka wa barakātika ‘alā sayyidil-mursalīn, wa imāmil-muttaqīn, wa khātamin-nabiyyīn, Muhammadin ‘abdika wa rasūlik.",
+      "translation": "Ya Allah, jadikanlah shalawat-Mu, rahmat-Mu, dan keberkahan-Mu tercurah kepada pemimpin para rasul, imam orang-orang yang bertakwa, dan penutup para nabi, yaitu Muhammad hamba dan utusan-Mu.",
+      "reference": "HR. Ibnu Majah no. 906 (bagian dari riwayat Ibnu Mas’ud)",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-5",
+      "title": "Shalawat Memohon Wasilah Selepas Adzan",
+      "arabic": "اَللّٰهُمَّ رَبَّ هٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيْلَةَ وَالْفَضِيْلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُوْدًا الَّذِيْ وَعَدْتَهُ",
+      "latin": "Allāhumma rabba hādzihid-da‘watit-tāmmah, wash-shalātil-qā’imah, āti Muhammadanil-wasīlata wal-fadhīlah, wab‘atshu maqāman mahmūdanil-ladzī wa‘adtah.",
+      "translation": "Ya Allah, Tuhan pemilik seruan yang sempurna ini dan shalat yang akan didirikan, berikanlah kepada Nabi Muhammad al-wasilah dan keutamaan, serta bangkitkanlah beliau pada kedudukan terpuji yang telah Engkau janjikan kepadanya.",
+      "reference": "HR. Al-Bukhari no. 614 · Dibaca selepas adzan",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-6",
+      "title": "Shalawat Saat Masuk Masjid",
+      "arabic": "بِسْمِ اللّٰهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُوْلِ اللّٰهِ، اَللّٰهُمَّ افْتَحْ لِيْ أَبْوَابَ رَحْمَتِكَ",
+      "latin": "Bismillāh, wash-shalātu was-salāmu ‘alā rasūlillāh, Allāhummaftah lī abwāba rahmatik.",
+      "translation": "Dengan nama Allah, shalawat serta salam semoga tercurah atas Rasulullah. Ya Allah, bukakanlah untukku pintu-pintu rahmat-Mu.",
+      "reference": "HR. Muslim no. 713 & Abu Dawud no. 465",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-7",
+      "title": "Shalawat Saat Keluar Masjid",
+      "arabic": "بِسْمِ اللّٰهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُوْلِ اللّٰهِ، اَللّٰهُمَّ إِنِّيْ أَسْأَلُكَ مِنْ فَضْلِكَ",
+      "latin": "Bismillāh, wash-shalātu was-salāmu ‘alā rasūlillāh, Allāhumma innī as’aluka min fadhlik.",
+      "translation": "Dengan nama Allah, shalawat serta salam semoga tercurah atas Rasulullah. Ya Allah, sesungguhnya aku memohon kepada-Mu dari karunia-Mu.",
+      "reference": "HR. Muslim no. 713 & Ibnu Majah",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-8",
+      "title": "Shalawat Dalam Qunut / Riwayat Imam Syafi’i",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ كُلَّمَا ذَكَرَهُ الذَّاكِرُوْنَ، وَصَلِّ عَلَى مُحَمَّدٍ كُلَّمَا غَفَلَ عَنْ ذِكْرِهِ الْغَافِلُوْنَ",
+      "latin": "Allāhumma shalli ‘alā Muhammadin kullamā dzakarahudz-dzākirūn, wa shalli ‘alā Muhammadin kullamā ghafala ‘an dzikrihil-ghāfilūn.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada Nabi Muhammad setiap kali orang-orang yang berdzikir mengingatnya, dan limpahkanlah shalawat kepada Nabi Muhammad setiap kali orang-orang yang lalai lupa mengingatnya.",
+      "reference": "Riwayat Imam Asy-Syafi’i rahimahullah (Al-Risalah)",
+      "group": "Shalawat Ma’tsur (Hadits)"
+    },
+    {
+      "id": "sh-9",
+      "title": "Shalawat Jibril (Shallallāhu ‘Alā Muhammad)",
+      "arabic": "صَلَّى اللّٰهُ عَلَى مُحَمَّدٍ",
+      "latin": "Shallallāhu ‘alā Muhammad.",
+      "translation": "Semoga Allah melimpahkan rahmat (shalawat) kepada Nabi Muhammad ﷺ.",
+      "reference": "Dikenal luas di kalangan ulama sebagai shalawat ringkas harian",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-10",
+      "title": "Shalawat Ringkas Lengkap",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ",
+      "latin": "Allāhumma shalli wa sallim ‘alā nabiyyinā Muhammad.",
+      "translation": "Ya Allah, limpahkanlah shalawat dan salam kepada Nabi kami Muhammad ﷺ.",
+      "reference": "Dzikir harian · Keutamaan 10 rahmat dari Allah (HR. Muslim no. 408)",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-11",
+      "title": "Shalawat Ummi Ringkas",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِهِ وَسَلِّمْ تَسْلِيْمًا",
+      "latin": "Allāhumma shalli ‘alā Muhammadin-nabiyyil-ummiyyi wa ‘alā ālihī wa sallim taslīmā.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada Muhammad, Nabi yang ummi, serta kepada keluarganya, dan sampaikanlah salam penghormatan yang sempurna.",
+      "reference": "Amalan sunnah hari Jumat · Afdhalush-Shalawat (An-Nabhani)",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-12",
+      "title": "Shalawat Pembuka Doa",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِ سَيِّدِنَا مُحَمَّدٍ",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammadin wa ‘alā āli sayyidinā Muhammad.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad dan kepada keluarga junjungan kami Nabi Muhammad.",
+      "reference": "Adab berdoa · Diawali hamdalah & shalawat",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-13",
+      "title": "Shalawat & Salam Atas Nabi Muhammad ﷺ",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ أَجْمَعِيْنَ",
+      "latin": "Allāhumma shalli wa sallim wa bārik ‘alā sayyidinā Muhammadin wa ‘alā ālihī wa shahbihī ajma‘īn.",
+      "translation": "Ya Allah, limpahkanlah shalawat, salam, dan keberkahan kepada junjungan kami Nabi Muhammad beserta seluruh keluarga dan sahabat beliau.",
+      "reference": "Shalawat penutup majelis & khutbah",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-14",
+      "title": "Shalawat Tanda Syukur & Pujian",
+      "arabic": "اَلْحَمْدُ لِلّٰهِ رَبِّ الْعَالَمِيْنَ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى أَشْرَفِ الْأَنْبِيَاءِ وَالْمُرْسَلِيْنَ",
+      "latin": "Alhamdulillāhi rabbil-‘ālamīn, wash-shalātu was-salāmu ‘alā asyrafil-anbiyā’i wal-mursalīn.",
+      "translation": "Segala puji bagi Allah Tuhan semesta alam. Shalawat dan salam semoga tercurah atas semulia-mulia para nabi dan rasul.",
+      "reference": "Muqaddimah doa & majelis ilmu",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-15",
+      "title": "Shalawat Ketika Mendengar Nama Nabi ﷺ",
+      "arabic": "صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ",
+      "latin": "Shallallāhu ‘alaihi wa sallam.",
+      "translation": "Semoga Allah melimpahkan rahmat dan keselamatan kepada beliau (Nabi Muhammad ﷺ).",
+      "reference": "HR. At-Tirmidzi no. 3545 · Adab ketika nama Nabi ﷺ disebut",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-16",
+      "title": "Shalawat Penghormatan Nabi & Seluruh Para Nabi",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى جَمِيْعِ الْأَنْبِيَاءِ وَالْمُرْسَلِيْنَ",
+      "latin": "Allāhumma shalli ‘alā Muhammadin wa ‘alā jamī‘il-anbiyā’i wal-mursalīn.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada Nabi Muhammad dan kepada seluruh para nabi dan rasul.",
+      "reference": "Doa & shalawat umum",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-17",
+      "title": "Shalawat Atas Nabi, Keluarga, Sahabat & Pengikut",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ عَلَى سَيِّدِنَا مُحَمَّدٍ وَعَلَى آلِهِ وَصَحْبِهِ وَمَنْ تَبِعَهُمْ بِإِحْسَانٍ إِلَى يَوْمِ الدِّيْنِ",
+      "latin": "Allāhumma shalli wa sallim ‘alā sayyidinā Muhammadin wa ‘alā ālihī wa shahbihī wa man tabi‘ahum bi ihsānin ilā yaumid-dīn.",
+      "translation": "Ya Allah, limpahkanlah shalawat dan salam kepada junjungan kami Nabi Muhammad, keluarga beliau, sahabat beliau, dan siapa saja yang mengikuti mereka dengan baik hingga hari kiamat.",
+      "reference": "Atsar & tradisi doa ulama Ahlus Sunnah",
+      "group": "Shalawat Harian & Ringkas"
+    },
+    {
+      "id": "sh-18",
+      "title": "Shalawat Nariyah (Tafrijiyah)",
+      "arabic": "اَللّٰهُمَّ صَلِّ صَلَاةً كَامِلَةً وَسَلِّمْ سَلَامًا تَامًّا عَلَى سَيِّدِنَا مُحَمَّدٍ الَّذِيْ تَنْحَلُّ بِهِ الْعُقَدُ، وَتَنْفَرِجُ بِهِ الْكُرَبُ، وَتُقْضَى بِهِ الْحَوَائِجُ، وَتُنَالُ بِهِ الرَّغَائِبُ، وَحُسْنُ الْخَوَاتِمِ، وَيُسْتَسْقَى الْغَمَامُ بِوَجْهِهِ الْكَرِيْمِ، وَعَلَى آلِهِ وَصَحْبِهِ فِيْ كُلِّ لَمْحَةٍ وَنَفَسٍ بِعَدَدِ كُلِّ مَعْلُوْمٍ لَكَ",
+      "latin": "Allāhumma shalli shalātan kāmilatan wa sallim salāman tāmman ‘alā sayyidinā Muhammadinil-ladzī tanhallu bihil-‘uqadu, wa tanfariju bihil-kurabu, wa tuqdhā bihil-hawā’iju, wa tunālu bihir-raghā’ibu, wa husnul-khawātimi, wa yustasqal-ghamāmu biwajhihil-karīm, wa ‘alā ālihī wa shahbihī fī kulli lamhatin wa nafasin bi‘adadi kulli ma‘lūmin lak.",
+      "translation": "Ya Allah, limpahkanlah shalawat yang sempurna dan salam yang utuh kepada junjungan kami Nabi Muhammad, yang dengan berkahnya terurai segala ikatan, terlapangkan segala kesulitan, terpenuhi segala hajat, tercapai segala cita-cita dan husnul khatimah, serta dimohonkan hujan melalui kemuliaan beliau; dan kepada keluarga serta sahabat beliau di setiap kerlingan mata dan hembusan nafas sebanyak bilangan segala yang Engkau ketahui.",
+      "reference": "Khazinatul Asrar · Syekh Ibrahim At-Tazi (Populer di Nusantara)",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-19",
+      "title": "Shalawat Munjiyat (Penyelamat)",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ صَلَاةً تُنْجِيْنَا بِهَا مِنْ جَمِيْعِ الْأَهْوَالِ وَالْآفَاتِ، وَتَقْضِيْ لَنَا بِهَا جَمِيْعَ الْحَاجَاتِ، وَتُطَهِّرُنَا بِهَا مِنْ جَمِيْعِ السَّيِّئَاتِ، وَتَرْفَعُنَا بِهَا عِنْدَكَ أَعْلَى الدَّرَجَاتِ، وَتُبَلِّغُنَا بِهَا أَقْصَى الْغَايَاتِ مِنْ جَمِيْعِ الْخَيْرَاتِ فِي الْحَيَاةِ وَبَعْدَ الْمَمَاتِ",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammadin shalātan tunjīnā bihā min jamī‘il-ahwāli wal-āfāt, wa taqdhī lanā bihā jamī‘al-hājāt, wa tuthahhirunā bihā min jamī‘is-sayyi’āt, wa tarfa‘unā bihā ‘indaka a‘lad-darajāt, wa tuballighunā bihā aqshal-ghāyāti min jamī‘il-khairāti fil-hayāti wa ba‘dal-mamāt.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad dengan shalawat yang dengannya Engkau menyelamatkan kami dari segala keadaan menakutkan dan marabahaya, memenuhi segala hajat kami, menyucikan kami dari segala keburukan, mengangkat derajat kami setinggi-tingginya di sisi-Mu, dan menyampaikan kami pada puncak segala kebaikan baik semasa hidup maupun sesudah wafat.",
+      "reference": "Syekh Musa Ad-Dharir · Dala’ilul Khairat & tradisi tahlil Nusantara",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-20",
+      "title": "Shalawat Tibbil Qulub (Shalawat Syifa’)",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ طِبِّ الْقُلُوْبِ وَدَوَائِهَا، وَعَافِيَةِ الْأَبْدَانِ وَشِفَائِهَا، وَنُوْرِ الْأَبْصَارِ وَضِيَائِهَا، وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammadin thibbil-qulūbi wa dawā’ihā, wa ‘āfiyatil-abdāni wa syifā’ihā, wa nūril-abshāri wa dhiyā’ihā, wa ‘alā ālihī wa shahbihī wa sallim.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad sebagai penyejuk dan obat hati, kesehatan dan kesembuhan jasmani, serta cahaya dan sinar penglihatan, beserta keluarga dan sahabat beliau, dan limpahkanlah salam.",
+      "reference": "Majmu’ah Maqra’at · Dzikir memohon ketenangan hati & kesembuhan",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-21",
+      "title": "Shalawat Al-Fatih",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ، وَالْخَاتِمِ لِمَا سَبَقَ، وَالنَّاصِرِ الْحَقَّ بِالْحَقِّ، وَالْهَادِيْ إِلَى صِرَاطِكَ الْمُسْتَقِيْمِ، صَلَّى اللّٰهُ عَلَيْهِ وَعَلَى آلِهِ وَأَصْحَابِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيْمِ",
+      "latin": "Allāhumma shalli wa sallim wa bārik ‘alā sayyidinā Muhammadinil-fātihi limā ughliqa, wal-khātimi limā sabaqa, wan-nāshiril-haqqa bil-haqqi, wal-hādī ilā shirāthikal-mustaqīm, shallallāhu ‘alaihi wa ‘alā ālihī wa ash-hābihī haqqa qadrihī wa miqdārihil-‘azhīm.",
+      "translation": "Ya Allah, limpahkanlah shalawat, salam, dan keberkahan kepada junjungan kami Nabi Muhammad, pembuka segala yang terkunci, penutup nabi-nabi yang terdahulu, penolong kebenaran dengan kebenaran, dan penunjuk menuju jalan-Mu yang lurus. Semoga Allah melimpahkan shalawat kepadanya, keluarga, dan sahabatnya sesuai derajat dan kedudukannya yang agung.",
+      "reference": "Syekh Muhammad bin Abil Hasan Al-Bakri · Afdhalush-Shalawat",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-22",
+      "title": "Shalawat Badriyah (Shalātullāh Salāmullāh)",
+      "arabic": "صَلَاةُ اللّٰهِ سَلَامُ اللّٰهِ عَلَى طٰهَ رَسُوْلِ اللّٰهِ، صَلَاةُ اللّٰهِ سَلَامُ اللّٰهِ عَلَى يٰسٓ حَبِيْبِ اللّٰهِ",
+      "latin": "Shalātullāhi salāmullāhi ‘alā Thāhā rasūlillāh. Shalātullāhi salāmullāhi ‘alā Yāsīn habībillāh.",
+      "translation": "Rahmat Allah dan salam Allah semoga tercurah atas Thaha (Nabi Muhammad), utusan Allah. Rahmat Allah dan salam Allah semoga tercurah atas Yasin (Nabi Muhammad), kekasih Allah.",
+      "reference": "KH. M. Ali Manshur · Shalawat Badriyah (Bait pembuka)",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-23",
+      "title": "Shalawat Busyro (Kabar Gembira)",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ عَلَى سَيِّدِنَا مُحَمَّدٍ صَاحِبِ الْبُشْرَى، صَلَاةً تُبَشِّرُنَا بِهَا وَأَهْلَنَا وَأَوْلَادَنَا وَجَمِيْعَ مَشَايِخِنَا وَمُعَلِّمِيْنَا وَطَلَبَتَنَا وَطَالِبَاتِنَا مِنْ يَوْمِنَا هٰذَا إِلَى يَوْمِ الْآخِرَةِ",
+      "latin": "Allāhumma shalli wa sallim ‘alā sayyidinā Muhammadin shāhibil-busyrā, shalātan tubasysyirunā bihā wa ahlanā wa aulādanā wa jamī‘a masyāyikhinā wa mu‘allimīnā wa thalabatanā wa thālibātinā min yauminā hādzā ilā yaumil-ākhirah.",
+      "translation": "Ya Allah, limpahkanlah shalawat dan salam kepada junjungan kami Nabi Muhammad, sang pembawa kabar gembira; dengan shalawat yang dengannya Engkau memberi kabar gembira kepada kami, keluarga kami, anak-anak kami, para guru kami, pengajar kami, serta para penuntut ilmu sejak hari ini hingga hari akhir.",
+      "reference": "Ijazah Habib Segaf bin Hasan Baharun · Populer di pesantren Indonesia",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-24",
+      "title": "Shalawat Asyghil",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ، وَأَشْغِلِ الظَّالِمِيْنَ بِالظَّالِمِيْنَ، وَأَخْرِجْنَا مِنْ بَيْنِهِمْ سَالِمِيْنَ، وَعَلَى آلِهِ وَصَحْبِهِ أَجْمَعِيْنَ",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammad, wa asyghilizh-zhālimīna bizh-zhālimīn, wa akhrijnā min bainihim sālimīn, wa ‘alā ālihī wa shahbihī ajma‘īn.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad. Sibukkanlah orang-orang yang zalim dengan sesama orang yang zalim, dan keluarkanlah kami dari antara mereka dalam keadaan selamat. Semoga tercurah pula kepada keluarga dan seluruh sahabat beliau.",
+      "reference": "Dinukilkan kepada Imam Ja’far Ash-Shadiq · Shalawat perlindungan",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-25",
+      "title": "Shalawat Nuridzati",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى سَيِّدِنَا مُحَمَّدٍ النُّوْرِ الذَّاتِيِّ، وَالسِّرِّ السَّارِيْ فِيْ سَائِرِ الْأَسْمَاءِ وَالصِّفَاتِ، وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ",
+      "latin": "Allāhumma shalli wa sallim wa bārik ‘alā sayyidinā Muhammadin-nūridz-dzātī, was-sirris-sārī fī sā’iril-asmā’i wash-shifāt, wa ‘alā ālihī wa shahbihī wa sallim.",
+      "translation": "Ya Allah, limpahkanlah shalawat, salam, dan keberkahan kepada junjungan kami Nabi Muhammad, cahaya dzati dan rahasia yang mengalir dalam seluruh nama dan sifat-Mu, beserta keluarga dan sahabat beliau.",
+      "reference": "Imam Abul Hasan Asy-Syadzili rahimahullah",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-26",
+      "title": "Shalawat Nurul Anwar",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى نُوْرِ الْأَنْوَارِ، وَسِرِّ الْأَسْرَارِ، وَتِرْيَاقِ الْأَغْيَارِ، وَمِفْتَاحِ بَابِ الْيَسَارِ، سَيِّدِنَا وَمَوْلَانَا مُحَمَّدٍ الْمُخْتَارِ، وَآلِهِ الْأَطْهَارِ، وَأَصْحَابِهِ الْأَخْيَارِ، عَدَدَ نِعَمِ اللّٰهِ وَإِفْضَالِهِ",
+      "latin": "Allāhumma shalli ‘alā nūril-anwār, wa sirril-asrār, wa tiryāqil-aghyār, wa miftāhi bābil-yasār, sayyidinā wa maulānā Muhammadinil-mukhtār, wa ālihil-ath-hār, wa ash-hābihil-akhyār, ‘adada ni‘amillāhi wa ifdhālih.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada cahaya dari segala cahaya, rahasia dari segala rahasia, penawar segala kegelisahan, pembuka pintu kemudahan, yaitu junjungan kami Nabi Muhammad yang terpilih, beserta keluarganya yang suci dan sahabatnya yang mulia, sebanyak nikmat dan karunia Allah.",
+      "reference": "Syekh Ahmad Al-Badawi rahimahullah",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-27",
+      "title": "Shalawat Rahmat (Shallallāhu ‘Alā Muhammad — Panjang)",
+      "arabic": "صَلَّى اللّٰهُ عَلَى مُحَمَّدٍ، صَلَّى اللّٰهُ عَلَيْهِ وَسَلَّمَ",
+      "latin": "Shallallāhu ‘alā Muhammad, shallallāhu ‘alaihi wa sallam.",
+      "translation": "Semoga Allah melimpahkan rahmat kepada Nabi Muhammad; semoga Allah melimpahkan rahmat dan salam atas beliau.",
+      "reference": "Qasidah & majelis shalawat Nusantara",
+      "group": "Shalawat Terkenal (Nusantara)"
+    },
+    {
+      "id": "sh-28",
+      "title": "Shalawat Adrikni (Shalawat Khadir)",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ عَلَى سَيِّدِنَا مُحَمَّدٍ قَدْ ضَاقَتْ حِيْلَتِيْ أَدْرِكْنِيْ يَا رَسُوْلَ اللّٰهِ",
+      "latin": "Allāhumma shalli wa sallim ‘alā sayyidinā Muhammadin qad dhāqat hīlatī adriknī yā rasūlallāh.",
+      "translation": "Ya Allah, limpahkanlah shalawat dan salam kepada junjungan kami Nabi Muhammad; sungguh terasa sempit upayaku, maka doakanlah/tolonglah kami wahai Rasulullah (dengan izin Allah).",
+      "reference": "Afdhalush-Shalawat · Catatan aqidah: memohon pertolongan hakiki hanya kepada Allah",
+      "group": "Shalawat Munajat & Syafa’at"
+    },
+    {
+      "id": "sh-29",
+      "title": "Shalawat Syafa’at (Ya Rabbī Shalli ‘Alā Muhammad)",
+      "arabic": "يَا رَبِّ صَلِّ عَلَى مُحَمَّدٍ، يَا رَبِّ صَلِّ عَلَيْهِ وَسَلِّمْ",
+      "latin": "Yā Rabbi shalli ‘alā Muhammad, yā Rabbi shalli ‘alaihi wa sallim.",
+      "translation": "Wahai Tuhanku, limpahkanlah shalawat kepada Nabi Muhammad. Wahai Tuhanku, limpahkanlah shalawat dan salam atas beliau.",
+      "reference": "Maulid Simthud Durar (Habib Ali bin Muhammad Al-Habsyi)",
+      "group": "Shalawat Ramadan & Qasidah"
+    },
+    {
+      "id": "sh-30",
+      "title": "Shalawat Burdah (Maulāya Shalli wa Sallim)",
+      "arabic": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا عَلَى حَبِيْبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ",
+      "latin": "Maulāya shalli wa sallim dā’iman abadan ‘alā habībika khairil-khalqi kullihimi.",
+      "translation": "Wahai Tuhanku, limpahkanlah shalawat dan salam senantiasa selama-lamanya atas kekasih-Mu (Nabi Muhammad), sebaik-baik seluruh makhluk.",
+      "reference": "Qasidah Burdah · Imam Al-Bushiri rahimahullah",
+      "group": "Shalawat Ramadan & Qasidah"
+    },
+    {
+      "id": "sh-31",
+      "title": "Shalawat Tala’al Badru ‘Alaynā",
+      "arabic": "طَلَعَ الْبَدْرُ عَلَيْنَا مِنْ ثَنِيَّاتِ الْوَدَاعِ، وَجَبَ الشُّكْرُ عَلَيْنَا مَا دَعَا لِلّٰهِ دَاعٍ",
+      "latin": "Thala‘al-badru ‘alainā min tsaniyyātil-wadā‘, wajabasy-syukru ‘alainā mā da‘ā lillāhi dā‘.",
+      "translation": "Telah terbit rembulan purnama menyinari kami dari celah bukit Tsaniyatul Wada’. Wajiblah kami bersyukur selama masih ada yang berdoa kepada Allah.",
+      "reference": "Syair penyambutan Rasulullah ﷺ saat hijrah ke Madinah",
+      "group": "Salam & Pujian Nabi ﷺ"
+    },
+    {
+      "id": "sh-32",
+      "title": "Salam kepada Nabi (Yā Nabī Salām ‘Alaika)",
+      "arabic": "يَا نَبِيْ سَلَامٌ عَلَيْكَ، يَا رَسُوْلْ سَلَامٌ عَلَيْكَ، يَا حَبِيْبْ سَلَامٌ عَلَيْكَ، صَلَوَاتُ اللّٰهِ عَلَيْكَ",
+      "latin": "Yā nabī salām ‘alaika, yā rasūl salām ‘alaika, yā habīb salām ‘alaika, shalawātullāh ‘alaika.",
+      "translation": "Wahai Nabi, salam sejahtera atasmu. Wahai Rasul, salam sejahtera atasmu. Wahai Kekasih Allah, salam sejahtera atasmu. Shalawat Allah senantiasa tercurah atasmu.",
+      "reference": "Maulid Ad-Diba’i & Al-Barzanji (Mahallul Qiyam)",
+      "group": "Salam & Pujian Nabi ﷺ"
+    },
+    {
+      "id": "sh-33",
+      "title": "Salam Rindu (Assalāmu ‘Alaika Yā Rasūlallāh)",
+      "arabic": "اَلسَّلَامُ عَلَيْكَ يَا رَسُوْلَ اللّٰهِ، اَلسَّلَامُ عَلَيْكَ يَا نَبِيَّ اللّٰهِ، اَلسَّلَامُ عَلَيْكَ يَا حَبِيْبَ اللّٰهِ",
+      "latin": "Assalāmu ‘alaika yā rasūlallāh, assalāmu ‘alaika yā nabiyyallāh, assalāmu ‘alaika yā habīballāh.",
+      "translation": "Salam sejahtera atasmu wahai utusan Allah, salam sejahtera atasmu wahai nabi Allah, salam sejahtera atasmu wahai kekasih Allah.",
+      "reference": "Salam penghormatan & adab ziarah Nabi ﷺ",
+      "group": "Salam & Pujian Nabi ﷺ"
+    },
+    {
+      "id": "sh-34",
+      "title": "Shalawat Memohon Syafa’at & Husnul Khatimah",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ وَآتِهِ الْوَسِيْلَةَ وَالْفَضِيْلَةَ، وَارْزُقْنَا شَفَاعَتَهُ يَوْمَ الْقِيَامَةِ، وَاخْتِمْ لَنَا بِحُسْنِ الْخَاتِمَةِ",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammadin wa ātihil-wasīlata wal-fadhīlah, warzuqnā syafā‘atahū yaumal-qiyāmah, wakhtim lanā bihusnil-khātimah.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad, berilah beliau wasilah dan keutamaan, anugerahkanlah kepada kami syafaat beliau pada hari kiamat, dan tutupilah akhir hidup kami dengan husnul khatimah.",
+      "reference": "Doa & Munajat Shalawat",
+      "group": "Shalawat Munajat & Syafa’at"
+    },
+    {
+      "id": "sh-35",
+      "title": "Shalawat Memohon Keberkahan Ilmu & Amal",
+      "arabic": "اَللّٰهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ صَلَاةً تُنَوِّرُ بِهَا قُلُوْبَنَا، وَتَشْرَحُ بِهَا صُدُوْرَنَا، وَتُيَسِّرُ بِهَا أُمُوْرَنَا، وَتَغْفِرُ بِهَا ذُنُوْبَنَا",
+      "latin": "Allāhumma shalli ‘alā sayyidinā Muhammadin shalātan tunawwiru bihā qulūbanā, wa tasyrahu bihā shudūranā, wa tuyassiru bihā umūranā, wa taghfiru bihā dzunūbanā.",
+      "translation": "Ya Allah, limpahkanlah shalawat kepada junjungan kami Nabi Muhammad dengan shalawat yang dengannya Engkau menerangi hati kami, melapangkan dada kami, memudahkan segala urusan kami, dan mengampuni dosa-dosa kami.",
+      "reference": "Munajat shalawat untuk kemudahan urusan",
+      "group": "Shalawat Munajat & Syafa’at"
+    },
+    {
+      "id": "sh-36",
+      "title": "Shalawat Memohon Kecintaan kepada Rasulullah ﷺ",
+      "arabic": "اَللّٰهُمَّ صَلِّ وَسَلِّمْ عَلَى سَيِّدِنَا مُحَمَّدٍ، وَارْزُقْنَا مُتَابَعَتَهُ ظَاهِرًا وَبَاطِنًا، وَاجْعَلْنَا مِنْ رُفَقَائِهِ فِي الْجَنَّةِ",
+      "latin": "Allāhumma shalli wa sallim ‘alā sayyidinā Muhammad, warzuqnā mutāba‘atahū zhāhiran wa bāthinan, waj‘alnā min rufaqā’ihī fil-jannah.",
+      "translation": "Ya Allah, limpahkanlah shalawat dan salam kepada junjungan kami Nabi Muhammad, berilah kami taufik untuk meneladaninya lahir dan batin, dan jadikanlah kami termasuk orang-orang yang mendampinginya di surga.",
+      "reference": "Munajat cinta & ittiba’ Nabi ﷺ",
+      "group": "Shalawat Munajat & Syafa’at"
+    }
+  ]
+}

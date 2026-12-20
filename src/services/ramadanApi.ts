@@ -9,7 +9,7 @@ export interface RotatingQuoteItem {
 }
 
 export async function fetchLocalDoaCatalog(
-  type: 'harian' | 'dzikir' | 'doa-hikmah' | 'asmaul-husna'
+  type: 'harian' | 'dzikir' | 'doa-hikmah' | 'shalawat' | 'asmaul-husna'
 ): Promise<DoaItem[]> {
   const key = `local-doa-${type}`;
   if (cache.has(key)) return cache.get(key);

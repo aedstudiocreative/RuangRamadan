@@ -79,9 +79,10 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
             </p>
             <p>
               <strong className="text-[var(--text)]">Al-Qur’an, Do’a &amp; Murotal:</strong> Memuat
-              114 surah dan terjemahan Indonesia dari EQuran.id, lebih dari 1.050 dzikir, 1.512 doa
-              hikmah per kategori, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id (tersedia
-              offline), serta murotal streaming 30 juz oleh Mishary Rashid Alafasy.
+              114 surah dan terjemahan Indonesia dari EQuran.id, 384 doa &amp; hikmah, 204 dzikir &amp;
+              hikmah, 37 shalawat Nabi ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id
+              (seluruhnya terverifikasi &amp; offline), serta murotal streaming 30 juz oleh Mishary
+              Rashid Alafasy.
             </p>
             <p>
               <strong className="text-[var(--text)]">Kompas Kiblat &amp; Widget:</strong> Menghitung
@@ -94,8 +95,8 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
             <p className="text-[13px] text-[var(--text)] flex items-start gap-2.5 leading-relaxed">
               <Heart className="w-4 h-4 text-[var(--gold)] shrink-0 mt-0.5" />
               <span>
-                Ruang Ramadan dipersembahkan untuk kedua orang tua, dengan cinta, terima kasih, dan
-                doa.
+                Ruang Ramadan didedikasikan untuk kedua almarhum dan almarhumah orang tua tercinta,
+                dengan cinta, terima kasih, dan doa.
               </span>
             </p>
             <button
@@ -106,7 +107,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
               }}
               className="mt-3 text-[12px] font-medium text-[var(--mint)] hover:underline"
             >
-              Baca persembahan lengkap
+              Baca dedikasi lengkap
             </button>
           </div>
 

@@ -82,7 +82,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>(readInitialTab);
   const [qiblaOpen, setQiblaOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const [dedicationOpen, setDedicationOpen] = useState(false);
+  const [dedicationOpen, setDedicationOpen] = useState(() => readInitialTab() === 'beranda');
   const [miniWidgetOpen, setMiniWidgetOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
