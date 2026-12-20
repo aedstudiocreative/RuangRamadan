@@ -236,7 +236,59 @@ public class MainActivity extends BridgeActivity {
   }
 }
 
-// 6. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
+// 6. Patch Capacitor 9 LocalNotificationManager.kt so ruang_ramadan_adzan channels
+// fire immediately as PRIORITY_MAX alarms and loop (FLAG_INSISTENT) until user clicks Hentikan.
+const capNotifManagerPath = path.join(
+  root,
+  'node_modules',
+  '@capacitor',
+  'local-notifications',
+  'android',
+  'src',
+  'main',
+  'kotlin',
+  'com',
+  'capacitorjs',
+  'plugins',
+  'localnotifications',
+  'LocalNotificationManager.kt'
+);
+
+if (fs.existsSync(capNotifManagerPath)) {
+  let kt = fs.readFileSync(capNotifManagerPath, 'utf8');
+  if (!kt.includes('FLAG_INSISTENT')) {
+    const priorityAnchor = '.setGroupSummary(localNotification.groupSummary)';
+    const buildAnchor = 'val buildNotification = mBuilder.build()';
+
+    if (kt.includes(priorityAnchor)) {
+      kt = kt.replace(
+        priorityAnchor,
+        `${priorityAnchor}
+
+        if (channelId.startsWith("ruang_ramadan_adzan")) {
+            mBuilder.setPriority(NotificationCompat.PRIORITY_MAX)
+            mBuilder.setCategory(NotificationCompat.CATEGORY_ALARM)
+            mBuilder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        }`
+      );
+    }
+
+    if (kt.includes(buildAnchor)) {
+      kt = kt.replace(
+        buildAnchor,
+        `${buildAnchor}
+        if (channelId.startsWith("ruang_ramadan_adzan")) {
+            buildNotification.flags = buildNotification.flags or Notification.FLAG_INSISTENT
+        }`
+      );
+    }
+
+    fs.writeFileSync(capNotifManagerPath, kt, 'utf8');
+    console.log('LocalNotificationManager.kt dipatch: adzan instant PRIORITY_MAX + FLAG_INSISTENT (loop sampai Hentikan).');
+  }
+}
+
+// 7. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
 const seenColors = new Map();
 for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) {
   const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');

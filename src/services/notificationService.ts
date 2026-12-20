@@ -12,9 +12,14 @@ import {ADZAN_TRACKS, DEFAULT_NOTIFICATION_SETTINGS, PRAYER_LABELS} from '../dat
 
 const NOTIF_SETTINGS_KEY = 'ruang-ramadan-notif-settings-v1';
 const LAST_FIRED_KEY = 'ruang-ramadan-notif-last-fired';
+export const ADZAN_ACTION_TYPE_ID = 'ADZAN_ALERT';
+export const STOP_ADZAN_ACTION_ID = 'stop-adzan';
 
 let activeAdzanAudio: HTMLAudioElement | null = null;
+let activeAdzanNotificationIds: number[] = [];
 let adzanListeners: Set<(playing: boolean) => void> = new Set();
+let preloadedAudioMap = new Map<string, HTMLAudioElement>();
+let listenersInitialized = false;
 
 export function isNativeAndroidApp(): boolean {
   try {
@@ -35,17 +40,138 @@ function emitAdzanState(playing: boolean) {
   adzanListeners.forEach((fn) => fn(playing));
 }
 
-export function stopAdzanAudio() {
+function getAdzanAudioUrl(trackId: AdzanTrackId, prayerKey: NotifiablePrayerKey): string {
+  const track = ADZAN_TRACKS.find((t) => t.id === trackId) || ADZAN_TRACKS[0];
+  return prayerKey === 'subuh' ? track.fajrUrl : track.url;
+}
+
+/**
+ * Preload selected Adzan MP3 so playback starts instantaneously with zero buffering lag.
+ */
+export function preloadAdzanAudio(trackId: AdzanTrackId = 'makkah') {
+  if (typeof window === 'undefined' || isNativeAndroidApp()) return;
+  const urls = new Set([
+    getAdzanAudioUrl(trackId, 'maghrib'),
+    getAdzanAudioUrl(trackId, 'subuh'),
+  ]);
+  urls.forEach((url) => {
+    if (preloadedAudioMap.has(url)) return;
+    try {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = url;
+      audio.load();
+      preloadedAudioMap.set(url, audio);
+    } catch {
+      // ignore preload failures
+    }
+  });
+}
+
+async function dismissActiveAdzanNotifications() {
+  if (isNativeAndroidApp()) {
+    try {
+      if (activeAdzanNotificationIds.length > 0) {
+        await LocalNotifications.cancel({
+          notifications: activeAdzanNotificationIds.map((id) => ({id})),
+        });
+        activeAdzanNotificationIds = [];
+      }
+      await LocalNotifications.removeAllDeliveredNotifications();
+    } catch {
+      // ignore
+    }
+    return;
+  }
+  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.ready.catch(() => null);
+      if (reg && reg.getNotifications) {
+        const list = await reg.getNotifications();
+        list.forEach((n) => {
+          if (n.tag && n.tag.startsWith('ramadan-')) {
+            n.close();
+          }
+        });
+      }
+    } catch {
+      // ignore
+    }
+  }
+}
+
+export function stopAdzanAudio(dismissNotif = true) {
   if (activeAdzanAudio) {
+    activeAdzanAudio.loop = false;
     activeAdzanAudio.pause();
     activeAdzanAudio.currentTime = 0;
     activeAdzanAudio = null;
   }
   emitAdzanState(false);
+  if (dismissNotif) {
+    dismissActiveAdzanNotifications().catch(() => {});
+  }
 }
 
 export function isAdzanPlaying(): boolean {
   return Boolean(activeAdzanAudio && !activeAdzanAudio.paused);
+}
+
+/**
+ * Register native Android "Hentikan" notification action button and
+ * Web Service Worker STOP_ADZAN message listeners.
+ */
+export async function setupAdzanNotificationListeners(onStopped?: () => void) {
+  if (listenersInitialized || typeof window === 'undefined') return;
+  listenersInitialized = true;
+
+  if (isNativeAndroidApp()) {
+    try {
+      await LocalNotifications.registerActionTypes({
+        types: [
+          {
+            id: ADZAN_ACTION_TYPE_ID,
+            actions: [
+              {
+                id: STOP_ADZAN_ACTION_ID,
+                title: 'Hentikan',
+                destructive: true,
+                foreground: false,
+              },
+            ],
+          },
+        ],
+      });
+
+      await LocalNotifications.addListener('localNotificationActionPerformed', async (event) => {
+        const actionId = event.actionId;
+        const notifId = event.notification?.id;
+        if (actionId === STOP_ADZAN_ACTION_ID || actionId === 'tap') {
+          if (typeof notifId === 'number') {
+            await LocalNotifications.cancel({notifications: [{id: notifId}]}).catch(() => {});
+          }
+          await LocalNotifications.removeAllDeliveredNotifications().catch(() => {});
+          stopAdzanAudio(false);
+          onStopped?.();
+        }
+      });
+
+      await LocalNotifications.addListener('localNotificationReceived', (notification) => {
+        if (typeof notification?.id === 'number') {
+          activeAdzanNotificationIds.push(notification.id);
+        }
+      });
+    } catch {
+      // ignore if plugin unavailable
+    }
+  } else if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data?.type === 'STOP_ADZAN') {
+        stopAdzanAudio(false);
+        onStopped?.();
+      }
+    });
+  }
 }
 
 export function getNotificationSettings(): NotificationSettings {
@@ -115,25 +241,34 @@ export async function syncNativeStatusBar(theme: ThemeMode) {
 }
 
 /**
- * Play full authentic Adzan audio via HTMLAudioElement.
- * Falls back to harmonic chime if network fails or playback is blocked.
+ * Play full authentic Adzan audio instantly using preloaded buffer when available.
+ * When loopUntilStopped is true, playback loops continuously until user clicks "Hentikan".
  */
 export async function playFullAdzan(
   trackId: AdzanTrackId = 'makkah',
   volume = 0.85,
-  prayerKey: NotifiablePrayerKey = 'maghrib'
+  prayerKey: NotifiablePrayerKey = 'maghrib',
+  loopUntilStopped = false
 ): Promise<boolean> {
-  stopAdzanAudio();
-  const track = ADZAN_TRACKS.find((t) => t.id === trackId) || ADZAN_TRACKS[0];
-  const src = prayerKey === 'subuh' ? track.fajrUrl : track.url;
+  stopAdzanAudio(false);
+  const src = getAdzanAudioUrl(trackId, prayerKey);
 
   try {
-    const audio = new Audio(src);
+    const cached = preloadedAudioMap.get(src);
+    const audio = cached || new Audio(src);
+    if (!cached) {
+      audio.preload = 'auto';
+      preloadedAudioMap.set(src, audio);
+    } else {
+      audio.currentTime = 0;
+    }
     audio.volume = Math.max(0.05, Math.min(1, volume));
-    audio.preload = 'auto';
+    audio.loop = loopUntilStopped;
     audio.onended = () => {
-      activeAdzanAudio = null;
-      emitAdzanState(false);
+      if (!audio.loop) {
+        activeAdzanAudio = null;
+        emitAdzanState(false);
+      }
     };
     audio.onerror = () => {
       activeAdzanAudio = null;
@@ -141,8 +276,8 @@ export async function playFullAdzan(
       playReminderChime(volume);
     };
     activeAdzanAudio = audio;
-    await audio.play();
     emitAdzanState(true);
+    await audio.play();
     return true;
   } catch {
     activeAdzanAudio = null;
@@ -212,8 +347,8 @@ export function playReminderChime(volume = 0.7) {
 }
 
 /**
- * Schedule exact native Android notifications with full bundled Adzan sound
- * for the next 7 days when running inside the Capacitor Android APK.
+ * Schedule exact native Android notifications with full bundled Adzan sound,
+ * instant high-priority delivery, insistent looping until stopped, and "Hentikan" button.
  */
 export async function syncNativeAdzanAlarms(
   scheduleDays: DailyPrayerTimes[],
@@ -236,6 +371,22 @@ export async function syncNativeAdzanAlarms(
       if (req.display !== 'granted') return 0;
     }
 
+    await LocalNotifications.registerActionTypes({
+      types: [
+        {
+          id: ADZAN_ACTION_TYPE_ID,
+          actions: [
+            {
+              id: STOP_ADZAN_ACTION_ID,
+              title: 'Hentikan',
+              destructive: true,
+              foreground: false,
+            },
+          ],
+        },
+      ],
+    }).catch(() => {});
+
     const nowMs = Date.now();
     const prayerOrder: NotifiablePrayerKey[] = ['imsak', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
     const upcomingDays = scheduleDays
@@ -253,6 +404,10 @@ export async function syncNativeAdzanAlarms(
       sound: string;
       smallIcon: string;
       iconColor: string;
+      actionTypeId: string;
+      ongoing: boolean;
+      autoCancel: boolean;
+      foreground: boolean;
       schedule: {at: Date; allowWhileIdle: boolean};
       extra: Record<string, string>;
     }> = [];
@@ -266,7 +421,7 @@ export async function syncNativeAdzanAlarms(
         if (!m) continue;
         const alarmDate = new Date(`${day.dateISO}T${m[1]}:${m[2]}:00`);
         alarmDate.setMinutes(alarmDate.getMinutes() - settings.leadMinutes);
-        if (alarmDate.getTime() <= nowMs + 5000) continue;
+        if (alarmDate.getTime() <= nowMs + 1000) continue;
 
         const isSubuh = prayer === 'subuh';
         const label = PRAYER_LABELS[prayer];
@@ -276,10 +431,10 @@ export async function syncNativeAdzanAlarms(
           : `${settings.leadMinutes} menit menuju ${label} (${timeStr})`;
         const body =
           prayer === 'maghrib'
-            ? `Selamat berbuka puasa untuk wilayah ${locationLabel}.`
+            ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan untuk mematikan adzan.`
             : prayer === 'imsak'
               ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur.`
-              : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}.`;
+              : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan untuk mematikan adzan.`;
 
         notifications.push({
           id: idCounter++,
@@ -288,7 +443,11 @@ export async function syncNativeAdzanAlarms(
           channelId: isSubuh ? 'ruang_ramadan_adzan_subuh' : 'ruang_ramadan_adzan',
           sound: isSubuh ? 'adzan_subuh.mp3' : 'adzan.mp3',
           smallIcon: 'ic_stat_ramadan',
-          iconColor: '#93e5ce',
+          iconColor: '#045946',
+          actionTypeId: ADZAN_ACTION_TYPE_ID,
+          ongoing: true,
+          autoCancel: false,
+          foreground: true,
           schedule: {
             at: alarmDate,
             allowWhileIdle: true,
@@ -327,14 +486,6 @@ export async function dispatchPrayerNotification(
     }
   }
 
-  if (playSound) {
-    if (adzanMode === 'full') {
-      playFullAdzan(adzanTrack, volume, prayer);
-    } else {
-      playReminderChime(volume);
-    }
-  }
-
   const label = PRAYER_LABELS[prayer];
   const isNow = leadMinutes === 0;
   const title = isNow
@@ -343,27 +494,34 @@ export async function dispatchPrayerNotification(
   const body =
     prayer === 'maghrib'
       ? isNow
-        ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Jangan lupa berdoa.`
+        ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Tekan Hentikan untuk menghentikan adzan.`
         : `Persiapkan berbuka puasa untuk wilayah ${locationLabel}.`
       : prayer === 'imsak'
         ? isNow
           ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan santap sahur.`
           : `Pengingat waktu imsak untuk wilayah ${locationLabel}.`
-        : `Pengingat salat ${label} untuk wilayah ${locationLabel}.`;
+        : `Pengingat salat ${label} untuk wilayah ${locationLabel}. Tekan Hentikan untuk menghentikan adzan.`;
 
   if (isNativeAndroidApp()) {
     try {
+      const notifId = Math.floor(Date.now() % 1000000);
+      activeAdzanNotificationIds.push(notifId);
+      // Fire immediately without any 800ms delay so sound & notification appear together!
       await LocalNotifications.schedule({
         notifications: [
           {
-            id: Math.floor(Date.now() % 1000000),
+            id: notifId,
             title,
             body,
             channelId: prayer === 'subuh' ? 'ruang_ramadan_adzan_subuh' : 'ruang_ramadan_adzan',
             sound: prayer === 'subuh' ? 'adzan_subuh.mp3' : 'adzan.mp3',
             smallIcon: 'ic_stat_ramadan',
-            iconColor: '#93e5ce',
-            schedule: {at: new Date(Date.now() + 800), allowWhileIdle: true},
+            iconColor: '#045946',
+            actionTypeId: ADZAN_ACTION_TYPE_ID,
+            ongoing: true,
+            autoCancel: false,
+            foreground: true,
+            schedule: {at: new Date(Date.now()), allowWhileIdle: true},
           },
         ],
       });
@@ -373,30 +531,53 @@ export async function dispatchPrayerNotification(
     }
   }
 
-  if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-    try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.ready.catch(() => null);
-        if (reg && reg.showNotification) {
-          await reg.showNotification(title, {
-            body,
-            icon: '/pwa-192x192.png',
-            badge: '/pwa-192x192.png',
-            tag: `ramadan-${prayer}-${leadMinutes}`,
-            renotify: true,
-          } as NotificationOptions);
-          return true;
+  // Trigger audio and notification simultaneously (zero sequential delay!)
+  const soundPromise = playSound
+    ? adzanMode === 'full'
+      ? playFullAdzan(adzanTrack, volume, prayer, true)
+      : Promise.resolve().then(() => playReminderChime(volume))
+    : Promise.resolve();
+
+  const notifPromise = (async () => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready.catch(() => null);
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, {
+              body,
+              icon: '/pwa-192x192.png',
+              badge: '/pwa-192x192.png',
+              tag: `ramadan-${prayer}-${leadMinutes}`,
+              renotify: true,
+              requireInteraction: true,
+              data: {isAdzan: true, prayer, prayerTime},
+              actions: [{action: STOP_ADZAN_ACTION_ID, title: 'Hentikan'}],
+            } as NotificationOptions);
+            return true;
+          }
         }
+        const n = new Notification(title, {
+          body,
+          icon: '/pwa-192x192.png',
+          tag: `ramadan-${prayer}-${leadMinutes}`,
+          requireInteraction: true,
+        });
+        n.onclick = () => {
+          stopAdzanAudio(false);
+          n.close();
+        };
+        n.onclose = () => {
+          stopAdzanAudio(false);
+        };
+        return true;
+      } catch {
+        return false;
       }
-      new Notification(title, {
-        body,
-        icon: '/pwa-192x192.png',
-        tag: `ramadan-${prayer}-${leadMinutes}`,
-      });
-      return true;
-    } catch {
-      // fall through
     }
-  }
-  return false;
+    return false;
+  })();
+
+  const [, notifShown] = await Promise.all([soundPromise, notifPromise]);
+  return Boolean(notifShown || playSound);
 }

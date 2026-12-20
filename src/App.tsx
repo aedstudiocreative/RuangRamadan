@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {App as CapApp} from '@capacitor/app';
-import {WifiOff} from 'lucide-react';
+import {Square, Volume2, WifiOff} from 'lucide-react';
 import {
   HabitItem,
   LocationState,
@@ -35,8 +35,10 @@ import {
   isNativeAndroidApp,
   playFullAdzan,
   playReminderChime,
+  preloadAdzanAudio,
   requestNotificationPermission,
   saveNotificationSettings,
+  setupAdzanNotificationListeners,
   stopAdzanAudio,
   subscribeAdzanState,
   syncNativeAdzanAlarms,
@@ -106,6 +108,20 @@ export default function App() {
   const currentYear = new Date().getFullYear();
 
   useEffect(() => subscribeAdzanState(setAdzanPlaying), []);
+
+  // Register notification "Hentikan" listeners (Android native + Web SW)
+  useEffect(() => {
+    setupAdzanNotificationListeners(() => {
+      showToast('Suara adzan dihentikan.');
+    });
+  }, []);
+
+  // Preload selected Adzan track so audio fires instantaneously with zero delay
+  useEffect(() => {
+    if (notifSettings.enabled && notifSettings.soundEnabled && notifSettings.adzanMode === 'full') {
+      preloadAdzanAudio(notifSettings.adzanTrack);
+    }
+  }, [notifSettings.enabled, notifSettings.soundEnabled, notifSettings.adzanMode, notifSettings.adzanTrack]);
 
   // Keep latest UI state accessible to the native Android backButton listener
   const navStateRef = useRef({
@@ -448,8 +464,8 @@ export default function App() {
 
   const handleTestSound = () => {
     if (notifSettings.adzanMode === 'full') {
-      playFullAdzan(notifSettings.adzanTrack, notifSettings.volume, 'maghrib');
-      showToast('Memutar rekaman adzan penuh...');
+      playFullAdzan(notifSettings.adzanTrack, notifSettings.volume, 'maghrib', true);
+      showToast('Memutar adzan (berulang sampai Anda klik Hentikan).');
     } else {
       playReminderChime(notifSettings.volume);
       showToast('Memutar nada pengingat waktu sholat.');
@@ -457,7 +473,7 @@ export default function App() {
   };
 
   const handleStopSound = () => {
-    stopAdzanAudio();
+    stopAdzanAudio(true);
     showToast('Suara adzan dihentikan.');
   };
 
@@ -697,9 +713,31 @@ export default function App() {
         </div>
       )}
 
+      {/* Persistent floating Adzan control bar with prominent Hentikan button */}
+      {adzanPlaying && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 pl-4 pr-2 py-2 rounded-2xl border border-rose-500/50 bg-[var(--panel-solid)] shadow-2xl max-w-[92vw]"
+        >
+          <span className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text)] whitespace-nowrap">
+            <Volume2 className="w-4 h-4 text-rose-600 dark:text-rose-400 animate-pulse shrink-0" />
+            <span>Adzan sedang berkumandang</span>
+          </span>
+          <button
+            type="button"
+            onClick={handleStopSound}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-[12px] transition-colors whitespace-nowrap shrink-0"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>Hentikan</span>
+          </button>
+        </div>
+      )}
+
       {/* Offline status indicator */}
       {!isOnline && (
-        <div className="fixed bottom-[70px] lg:bottom-5 left-4 z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-[12px] font-medium shadow-lg">
+        <div className="fixed bottom-[70px] lg:bottom-5 left-4 z-50 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-600 text-white text-[12px] font-semibold shadow-lg">
           <WifiOff className="w-3.5 h-3.5" />
           <span>Mode offline — menampilkan jadwal tersimpan</span>
         </div>
@@ -710,7 +748,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-[76px] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] text-[13px] font-medium shadow-xl max-w-[90vw] text-center"
+          className="fixed bottom-[76px] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl border border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] text-[13px] font-semibold shadow-xl max-w-[90vw] text-center"
         >
           {toastMsg}
         </div>
