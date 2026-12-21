@@ -9,15 +9,15 @@ html[data-theme="light"] {
   --panel: rgba(255, 255, 255, 0.24);
   --panel-solid: rgba(255, 255, 255, 0.88);
   --panel-hover: rgba(255, 255, 255, 0.44);
-  --line: rgba(15, 76, 62, 0.28);
-  --line-strong: rgba(5, 92, 72, 0.5);
-  --text: #041815;
-  --muted: #163933;
-  --mint: #045946;
-  --mint-strong: #034536;
-  --teal: #045946;
-  --gold: #644002;
-  --gold-soft: rgba(165, 121, 24, 0.16);
+  --line: rgba(15, 76, 62, 0.32);
+  --line-strong: rgba(4, 77, 60, 0.56);
+  --text: #021210;
+  --muted: #0d2b26;
+  --mint: #034d3c;
+  --mint-strong: #023b2e;
+  --teal: #034d3c;
+  --gold: #543400;
+  --gold-soft: rgba(165, 121, 24, 0.18);
   --active-bg: rgba(208, 240, 228, 0.52);
   --shadow-color: rgba(15, 62, 52, 0.16);
   --font-brand: "Reem Kufi", "El Messiri", Georgia, serif;
@@ -37,12 +37,12 @@ html[data-theme="dark"] {
   --panel-hover: rgba(24, 58, 56, 0.52);
   --line: rgba(147, 229, 206, 0.22);
   --line-strong: rgba(147, 229, 206, 0.38);
-  --text: #f8fdfb;
-  --muted: #d0e4e1;
-  --mint: #9cf0d8;
-  --mint-strong: #73dfc0;
+  --text: #ffffff;
+  --muted: #d7eae7;
+  --mint: #a4f5de;
+  --mint-strong: #7ae5c7;
   --teal: #1d756c;
-  --gold: #edd69e;
+  --gold: #f5e0aa;
   --gold-soft: rgba(221, 198, 142, 0.16);
   --active-bg: rgba(24, 67, 63, 0.58);
   --shadow-color: rgba(0, 0, 0, 0.42);
@@ -54,33 +54,33 @@ html[data-theme="dark"] {
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-weight: 500;
+    font-weight: 600;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
 
   h1,
-  h2 {
-    font-weight: 700;
-  }
-
+  h2,
   h3,
   h4,
   th,
-  label,
   button,
   strong {
-    font-weight: 600;
+    font-weight: 700;
   }
 
   p,
   li,
   span,
+  td,
+  label,
+  blockquote,
+  figcaption,
   input,
   select,
   textarea {
-    font-weight: 500;
+    font-weight: 600;
   }
 
   body {
@@ -113,23 +113,39 @@ html[data-theme="dark"] {
 /* Typography helpers */
 .font-brand {
   font-family: var(--font-brand);
+  font-weight: 700;
   letter-spacing: 0.015em;
 }
 
 .font-display {
   font-family: var(--font-display);
+  font-weight: 700;
 }
 
 .font-arabic {
   font-family: var(--font-arabic);
   font-weight: 700;
   direction: rtl;
-  line-height: 2.1;
+  line-height: 2.15;
 }
 
 .font-mono-num {
   font-family: var(--font-mono);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* Enforce thick readable weights across utility classes too (overrides thin Tailwind 400/500) */
+.font-normal {
+  font-weight: 600;
+}
+
+.font-medium {
+  font-weight: 600;
+}
+
+.font-semibold {
+  font-weight: 700;
 }
 
 .tabular-nums {

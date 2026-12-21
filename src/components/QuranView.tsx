@@ -301,13 +301,13 @@ export function QuranView({onToast}: QuranViewProps) {
                 </p>
 
                 {showLatin && (
-                  <p className="text-[13px] italic text-[var(--mint)]/90 leading-relaxed">
+                  <p className="text-[14px] font-bold text-[var(--mint)] leading-relaxed">
                     {ayah.teksLatin}
                   </p>
                 )}
 
                 {showTranslation && (
-                  <p className="text-[14px] text-[var(--muted)] leading-relaxed border-t border-[var(--line)] pt-3">
+                  <p className="text-[15px] font-semibold text-[var(--text)] leading-relaxed border-t border-[var(--line)] pt-3">
                     {ayah.teksIndonesia}
                   </p>
                 )}

@@ -60,10 +60,8 @@ if (fs.existsSync(splashSrc)) {
 const valuesDir = path.join(resDir, 'values');
 ensureDir(valuesDir);
 
-// Update Capacitor's existing ic_launcher_background.xml instead of duplicating it in colors.xml!
-const icBgPath = path.join(valuesDir, 'ic_launcher_background.xml');
 fs.writeFileSync(
-  icBgPath,
+  path.join(valuesDir, 'ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#071718</color>
@@ -72,10 +70,8 @@ fs.writeFileSync(
   'utf8'
 );
 
-// Write colors.xml without redefining ic_launcher_background (prevents AAPT2 duplicate resource crash)
-const colorsXmlPath = path.join(valuesDir, 'colors.xml');
 fs.writeFileSync(
-  colorsXmlPath,
+  path.join(valuesDir, 'colors.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="colorPrimary">#071718</color>
@@ -87,7 +83,6 @@ fs.writeFileSync(
   'utf8'
 );
 
-// Ensure adaptive icon XML uses @color/ic_launcher_background and @mipmap/ic_launcher_foreground cleanly
 const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
 ensureDir(anydpiDir);
 const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
@@ -99,40 +94,7 @@ const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
 fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveIconXml, 'utf8');
 fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
 
-// 3. Patch AndroidManifest.xml with exact alarm, notification, boot, wake lock & location permissions
-const manifestPath = path.join(appMain, 'AndroidManifest.xml');
-if (fs.existsSync(manifestPath)) {
-  let manifest = fs.readFileSync(manifestPath, 'utf8');
-  const requiredPermissions = [
-    'android.permission.INTERNET',
-    'android.permission.POST_NOTIFICATIONS',
-    'android.permission.SCHEDULE_EXACT_ALARM',
-    'android.permission.USE_EXACT_ALARM',
-    'android.permission.RECEIVE_BOOT_COMPLETED',
-    'android.permission.WAKE_LOCK',
-    'android.permission.VIBRATE',
-    'android.permission.ACCESS_FINE_LOCATION',
-    'android.permission.ACCESS_COARSE_LOCATION',
-    'android.permission.FOREGROUND_SERVICE',
-    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
-  ];
-
-  const missingTags = requiredPermissions
-    .filter((perm) => !manifest.includes(`android:name="${perm}"`))
-    .map((perm) => `    <uses-permission android:name="${perm}" />`);
-
-  if (missingTags.length > 0) {
-    manifest = manifest.replace(
-      '<application',
-      `${missingTags.join('\n')}\n\n    <application`
-    );
-  }
-
-  fs.writeFileSync(manifestPath, manifest, 'utf8');
-  console.log('AndroidManifest.xml berhasil dikonfigurasi dengan izin alarm adzan penuh.');
-}
-
-// 4. Create keep.xml so Android resource shrinker does not strip adzan audio or icons
+// 3. Create keep.xml so Android resource shrinker never strips adzan audio or icons
 fs.writeFileSync(
   path.join(rawDir, 'keep.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
@@ -142,7 +104,7 @@ fs.writeFileSync(
   'utf8'
 );
 
-// 5. Patch MainActivity.java to create high-priority Adzan NotificationChannels (full sound)
+// 4. Find MainActivity.java & resolve package name dynamically
 function findMainActivity(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
     const full = path.join(dir, entry.name);
@@ -158,22 +120,333 @@ function findMainActivity(dir) {
 
 const javaDir = path.join(appMain, 'java');
 const mainActivityPath = fs.existsSync(javaDir) ? findMainActivity(javaDir) : null;
+let pkg = 'com.aedstudiocreative.ruangramadan';
+let pkgDir = path.join(javaDir, ...pkg.split('.'));
 
 if (mainActivityPath) {
-  const java = fs.readFileSync(mainActivityPath, 'utf8');
-  if (!java.includes('createAdzanNotificationChannels')) {
-    const packageMatch = java.match(/package\s+([\w.]+);/);
-    const pkg = packageMatch ? packageMatch[1] : 'com.aedstudiocreative.ruangramadan';
-    const updatedJava = `package ${pkg};
+  const existingJava = fs.readFileSync(mainActivityPath, 'utf8');
+  const packageMatch = existingJava.match(/package\s+([\w.]+);/);
+  if (packageMatch) {
+    pkg = packageMatch[1];
+  }
+  pkgDir = path.dirname(mainActivityPath);
+}
+ensureDir(pkgDir);
+
+// 5. Write AdzanStopReceiver.java (triggered by "Hentikan" button OR swipe left/right deleteIntent)
+fs.writeFileSync(
+  path.join(pkgDir, 'AdzanStopReceiver.java'),
+  `package ${pkg};
+
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class AdzanStopReceiver extends BroadcastReceiver {
+    public static final String ACTION_STOP_ADZAN = "${pkg}.ACTION_STOP_ADZAN";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        Intent stopIntent = new Intent(context, AdzanPlaybackService.class);
+        try {
+            context.stopService(stopIntent);
+        } catch (Exception ignored) {}
+        NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            int notifId = intent != null ? intent.getIntExtra("notifId", -1) : -1;
+            if (notifId > 0) {
+                nm.cancel(notifId);
+            }
+            nm.cancel(AdzanPlaybackService.DEFAULT_NOTIF_ID);
+        }
+    }
+}
+`,
+  'utf8'
+);
+
+// 6. Write AdzanPlaybackService.java:
+//    - Uses dedicated MediaPlayer (USAGE_ALARM, setLooping(true)) instead of SystemUI RingtonePlayer.
+//    - Does NOT stop on volume button press (volume button adjusts alarm volume smoothly).
+//    - Does NOT stop when pulling down/touching the notification bar.
+//    - Starts foreground notification text AND MediaPlayer audio together instantaneously.
+//    - ongoing=false + setDeleteIntent + "Hentikan" action button => stops ONLY when
+//      user clicks "Hentikan" OR swipes the notification left or right.
+fs.writeFileSync(
+  path.join(pkgDir, 'AdzanPlaybackService.java'),
+  `package ${pkg};
 
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.content.ContentResolver;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
-import android.net.Uri;
+import android.media.MediaPlayer;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import androidx.core.app.NotificationCompat;
+
+public class AdzanPlaybackService extends Service {
+    public static final String ACTION_START = "${pkg}.ACTION_START_ADZAN";
+    public static final String ACTION_STOP = "${pkg}.ACTION_STOP_ADZAN";
+    public static final String CHANNEL_ADZAN = "ruang_ramadan_adzan_v2";
+    public static final String CHANNEL_SUBUH = "ruang_ramadan_adzan_subuh_v2";
+    public static final int DEFAULT_NOTIF_ID = 77001;
+
+    private MediaPlayer mediaPlayer;
+    private PowerManager.WakeLock wakeLock;
+    private int currentNotifId = DEFAULT_NOTIF_ID;
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent != null ? intent.getAction() : null;
+        if (ACTION_STOP.equals(action)) {
+            stopAdzanAndSelf();
+            return START_NOT_STICKY;
+        }
+
+        int notifId = intent != null ? intent.getIntExtra("notifId", DEFAULT_NOTIF_ID) : DEFAULT_NOTIF_ID;
+        if (notifId <= 0) notifId = DEFAULT_NOTIF_ID;
+        currentNotifId = notifId;
+
+        String title = intent != null ? intent.getStringExtra("title") : null;
+        if (title == null || title.trim().isEmpty()) {
+            title = "Waktu Sholat Telah Tiba";
+        }
+        String body = intent != null ? intent.getStringExtra("body") : null;
+        if (body == null || body.trim().isEmpty()) {
+            body = "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.";
+        }
+        boolean isSubuh = intent != null && intent.getBooleanExtra("isSubuh", false);
+
+        ensureSilentChannels();
+        Notification notification = buildNotification(notifId, title, body, isSubuh);
+
+        // Post notification & start MediaPlayer back-to-back inside the same frame (zero gap)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(notifId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        } else {
+            startForeground(notifId, notification);
+        }
+
+        startLoopingAdzan(isSubuh);
+        return START_NOT_STICKY;
+    }
+
+    private void ensureSilentChannels() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm == null) return;
+
+            // Silent high-priority channels so SystemUI ringtone never interrupts MediaPlayer
+            if (nm.getNotificationChannel(CHANNEL_ADZAN) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ADZAN,
+                    "Adzan Waktu Sholat",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.setDescription("Notifikasi waktu sholat (suara diputar penuh hingga dihentikan)");
+                ch.setSound(null, null);
+                ch.enableVibration(true);
+                ch.setBypassDnd(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+
+            if (nm.getNotificationChannel(CHANNEL_SUBUH) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_SUBUH,
+                    "Adzan Subuh",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.setDescription("Notifikasi waktu Subuh (suara diputar penuh hingga dihentikan)");
+                ch.setSound(null, null);
+                ch.enableVibration(true);
+                ch.setBypassDnd(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private Notification buildNotification(int notifId, String title, String body, boolean isSubuh) {
+        int smallIcon = getResources().getIdentifier("ic_stat_ramadan", "drawable", getPackageName());
+        if (smallIcon == 0) {
+            smallIcon = android.R.drawable.ic_lock_idle_alarm;
+        }
+
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            piFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+
+        Intent openApp = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (openApp != null) {
+            openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        }
+        PendingIntent contentIntent = openApp != null
+            ? PendingIntent.getActivity(this, notifId, openApp, piFlags)
+            : null;
+
+        Intent stopBroadcast = new Intent(this, AdzanStopReceiver.class);
+        stopBroadcast.setAction(AdzanStopReceiver.ACTION_STOP_ADZAN);
+        stopBroadcast.putExtra("notifId", notifId);
+
+        PendingIntent stopActionIntent = PendingIntent.getBroadcast(this, notifId + 1, stopBroadcast, piFlags);
+        PendingIntent swipeDeleteIntent = PendingIntent.getBroadcast(this, notifId + 2, stopBroadcast, piFlags);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(
+            this,
+            isSubuh ? CHANNEL_SUBUH : CHANNEL_ADZAN
+        )
+            .setSmallIcon(smallIcon)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(false)
+            .setAutoCancel(false)
+            .setSilent(false)
+            .setSound(null)
+            .setDeleteIntent(swipeDeleteIntent)
+            .addAction(0, "Hentikan", stopActionIntent);
+
+        if (contentIntent != null) {
+            builder.setContentIntent(contentIntent);
+        }
+
+        return builder.build();
+    }
+
+    private void startLoopingAdzan(boolean isSubuh) {
+        releasePlayer();
+        acquireWakeLock();
+
+        int resId = getResources().getIdentifier(isSubuh ? "adzan_subuh" : "adzan", "raw", getPackageName());
+        if (resId == 0) {
+            resId = getResources().getIdentifier("adzan", "raw", getPackageName());
+        }
+        if (resId == 0) {
+            return;
+        }
+
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build();
+
+            AssetFileDescriptor afd = getResources().openRawResourceFd(resId);
+            if (afd == null) {
+                return;
+            }
+            mediaPlayer = new MediaPlayer();
+            mediaPlayer.setAudioAttributes(attrs);
+            mediaPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            afd.close();
+            mediaPlayer.setLooping(true);
+            mediaPlayer.setVolume(1.0f, 1.0f);
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                stopAdzanAndSelf();
+                return true;
+            });
+            mediaPlayer.prepare();
+            mediaPlayer.start();
+        } catch (Exception ignored) {
+            stopAdzanAndSelf();
+        }
+    }
+
+    private void acquireWakeLock() {
+        try {
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "${pkg}:AdzanWakeLock");
+                }
+            }
+            if (wakeLock != null && !wakeLock.isHeld()) {
+                wakeLock.acquire(20 * 60 * 1000L);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void releasePlayer() {
+        if (mediaPlayer != null) {
+            try {
+                if (mediaPlayer.isPlaying()) {
+                    mediaPlayer.stop();
+                }
+            } catch (Exception ignored) {}
+            try {
+                mediaPlayer.release();
+            } catch (Exception ignored) {}
+            mediaPlayer = null;
+        }
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void stopAdzanAndSelf() {
+        releasePlayer();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+        } catch (Exception ignored) {}
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            nm.cancel(currentNotifId);
+            nm.cancel(DEFAULT_NOTIF_ID);
+        }
+        stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep Adzan ringing even if the user closes the app from Recents;
+        // only "Hentikan" button or swiping the notification stops it.
+    }
+
+    @Override
+    public void onDestroy() {
+        releasePlayer();
+        super.onDestroy();
+    }
+}
+`,
+  'utf8'
+);
+
+// 7. Write MainActivity.java with silent high-priority channels (v2) + JS stop helper
+if (mainActivityPath) {
+  const updatedJava = `package ${pkg};
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -181,6 +454,18 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         createAdzanNotificationChannels();
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
+        }
+    }
+
+    private class AdzanJsBridge {
+        @JavascriptInterface
+        public void stopAdzan() {
+            AdzanStopReceiver receiver = new AdzanStopReceiver();
+            android.content.Intent i = new android.content.Intent(AdzanStopReceiver.ACTION_STOP_ADZAN);
+            receiver.onReceive(MainActivity.this, i);
+        }
     }
 
     private void createAdzanNotificationChannels() {
@@ -188,57 +473,89 @@ public class MainActivity extends BridgeActivity {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager == null) return;
 
-            AudioAttributes alarmAttrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build();
-
-            int adzanRes = getResources().getIdentifier("adzan", "raw", getPackageName());
             NotificationChannel adzanChannel = new NotificationChannel(
-                "ruang_ramadan_adzan",
+                AdzanPlaybackService.CHANNEL_ADZAN,
                 "Adzan Waktu Sholat",
                 NotificationManager.IMPORTANCE_HIGH
             );
-            adzanChannel.setDescription("Notifikasi waktu sholat dengan suara adzan penuh");
+            adzanChannel.setDescription("Notifikasi waktu sholat dengan suara adzan penuh (MediaPlayer)");
+            adzanChannel.setSound(null, null);
             adzanChannel.enableVibration(true);
             adzanChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             adzanChannel.setBypassDnd(true);
-            if (adzanRes != 0) {
-                Uri adzanUri = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + adzanRes);
-                adzanChannel.setSound(adzanUri, alarmAttrs);
-            }
             manager.createNotificationChannel(adzanChannel);
 
-            int subuhRes = getResources().getIdentifier("adzan_subuh", "raw", getPackageName());
             NotificationChannel subuhChannel = new NotificationChannel(
-                "ruang_ramadan_adzan_subuh",
+                AdzanPlaybackService.CHANNEL_SUBUH,
                 "Adzan Subuh",
                 NotificationManager.IMPORTANCE_HIGH
             );
-            subuhChannel.setDescription("Notifikasi waktu Subuh dengan suara adzan Subuh penuh");
+            subuhChannel.setDescription("Notifikasi waktu Subuh dengan suara adzan Subuh penuh (MediaPlayer)");
+            subuhChannel.setSound(null, null);
             subuhChannel.enableVibration(true);
             subuhChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             subuhChannel.setBypassDnd(true);
-            if (subuhRes != 0) {
-                Uri subuhUri = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + subuhRes);
-                subuhChannel.setSound(subuhUri, alarmAttrs);
-            } else if (adzanRes != 0) {
-                Uri adzanUri = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + adzanRes);
-                subuhChannel.setSound(adzanUri, alarmAttrs);
-            }
             manager.createNotificationChannel(subuhChannel);
         }
     }
 }
 `;
-    fs.writeFileSync(mainActivityPath, updatedJava, 'utf8');
-    console.log('MainActivity.java berhasil ditambahkan NotificationChannel adzan penuh.');
-  }
+  fs.writeFileSync(mainActivityPath, updatedJava, 'utf8');
+  console.log('MainActivity.java dikonfigurasi dengan silent channels v2 & AdzanJsBridge.');
 }
 
-// 6. Patch Capacitor 9 LocalNotificationManager.kt so ruang_ramadan_adzan channels
-// fire immediately as PRIORITY_MAX alarms and loop (FLAG_INSISTENT) until user clicks Hentikan.
-const capNotifManagerPath = path.join(
+// 8. Patch AndroidManifest.xml with permissions, AdzanPlaybackService & AdzanStopReceiver
+const manifestPath = path.join(appMain, 'AndroidManifest.xml');
+if (fs.existsSync(manifestPath)) {
+  let manifest = fs.readFileSync(manifestPath, 'utf8');
+  const requiredPermissions = [
+    'android.permission.INTERNET',
+    'android.permission.POST_NOTIFICATIONS',
+    'android.permission.SCHEDULE_EXACT_ALARM',
+    'android.permission.USE_EXACT_ALARM',
+    'android.permission.RECEIVE_BOOT_COMPLETED',
+    'android.permission.WAKE_LOCK',
+    'android.permission.VIBRATE',
+    'android.permission.ACCESS_FINE_LOCATION',
+    'android.permission.ACCESS_COARSE_LOCATION',
+    'android.permission.FOREGROUND_SERVICE',
+    'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+    'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
+  ];
+
+  const missingTags = requiredPermissions
+    .filter((perm) => !manifest.includes(`android:name="${perm}"`))
+    .map((perm) => `    <uses-permission android:name="${perm}" />`);
+
+  if (missingTags.length > 0) {
+    manifest = manifest.replace('<application', `${missingTags.join('\n')}\n\n    <application`);
+  }
+
+  if (!manifest.includes('android:name=".AdzanPlaybackService"')) {
+    manifest = manifest.replace(
+      '</application>',
+      `        <service
+            android:name=".AdzanPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver
+            android:name=".AdzanStopReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="${pkg}.ACTION_STOP_ADZAN" />
+            </intent-filter>
+        </receiver>
+    </application>`
+    );
+  }
+
+  fs.writeFileSync(manifestPath, manifest, 'utf8');
+  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService (mediaPlayback) & AdzanStopReceiver.');
+}
+
+// 9. Patch Capacitor 9 Kotlin plugin files to delegate ruang_ramadan_adzan* directly
+//    to AdzanPlaybackService (cross-module via explicit setClassName — zero Gradle dependency cycle!)
+const capPluginDir = path.join(
   root,
   'node_modules',
   '@capacitor',
@@ -250,45 +567,96 @@ const capNotifManagerPath = path.join(
   'com',
   'capacitorjs',
   'plugins',
-  'localnotifications',
-  'LocalNotificationManager.kt'
+  'localnotifications'
 );
 
-if (fs.existsSync(capNotifManagerPath)) {
-  let kt = fs.readFileSync(capNotifManagerPath, 'utf8');
-  if (!kt.includes('FLAG_INSISTENT')) {
-    const priorityAnchor = '.setGroupSummary(localNotification.groupSummary)';
-    const buildAnchor = 'val buildNotification = mBuilder.build()';
-
-    if (kt.includes(priorityAnchor)) {
+const timedPubPath = path.join(capPluginDir, 'TimedNotificationPublisher.kt');
+if (fs.existsSync(timedPubPath)) {
+  let kt = fs.readFileSync(timedPubPath, 'utf8');
+  if (!kt.includes('AdzanPlaybackService')) {
+    const anchor = 'notificationManager.notify(id, notification)';
+    if (kt.includes(anchor)) {
       kt = kt.replace(
-        priorityAnchor,
-        `${priorityAnchor}
-
-        if (channelId.startsWith("ruang_ramadan_adzan")) {
-            mBuilder.setPriority(NotificationCompat.PRIORITY_MAX)
-            mBuilder.setCategory(NotificationCompat.CATEGORY_ALARM)
-            mBuilder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        anchor,
+        `val chId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notification.channelId ?: "" else ""
+        if (chId.startsWith("ruang_ramadan_adzan")) {
+            val adzanTitle = notificationJson?.getString("title") ?: notification.extras?.getString(Notification.EXTRA_TITLE) ?: "Waktu Sholat Telah Tiba"
+            val adzanBody = notificationJson?.getString("body") ?: notification.extras?.getString(Notification.EXTRA_TEXT) ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan."
+            val isSubuh = chId.contains("subuh")
+            val svcIntent = Intent()
+            svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
+            svcIntent.action = "${pkg}.ACTION_START_ADZAN"
+            svcIntent.putExtra("notifId", id)
+            svcIntent.putExtra("title", adzanTitle)
+            svcIntent.putExtra("body", adzanBody)
+            svcIntent.putExtra("isSubuh", isSubuh)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(svcIntent)
+            } else {
+                context.startService(svcIntent)
+            }
+        } else {
+            notificationManager.notify(id, notification)
         }`
       );
+      fs.writeFileSync(timedPubPath, kt, 'utf8');
+      console.log('TimedNotificationPublisher.kt dipatch: alarm background langsung menjalankan AdzanPlaybackService.');
     }
-
-    if (kt.includes(buildAnchor)) {
-      kt = kt.replace(
-        buildAnchor,
-        `${buildAnchor}
-        if (channelId.startsWith("ruang_ramadan_adzan")) {
-            buildNotification.flags = buildNotification.flags or Notification.FLAG_INSISTENT
-        }`
-      );
-    }
-
-    fs.writeFileSync(capNotifManagerPath, kt, 'utf8');
-    console.log('LocalNotificationManager.kt dipatch: adzan instant PRIORITY_MAX + FLAG_INSISTENT (loop sampai Hentikan).');
   }
 }
 
-// 7. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
+const capNotifManagerPath = path.join(capPluginDir, 'LocalNotificationManager.kt');
+if (fs.existsSync(capNotifManagerPath)) {
+  let kt = fs.readFileSync(capNotifManagerPath, 'utf8');
+  if (!kt.includes('AdzanPlaybackService')) {
+    const anchor = 'localNotification.id?.let { notificationManager.notify(it, buildNotification) }';
+    if (kt.includes(anchor)) {
+      kt = kt.replace(
+        anchor,
+        `if (channelId.startsWith("ruang_ramadan_adzan")) {
+                val svcIntent = Intent()
+                svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
+                svcIntent.action = "${pkg}.ACTION_START_ADZAN"
+                svcIntent.putExtra("notifId", localNotification.id ?: 77001)
+                svcIntent.putExtra("title", localNotification.title ?: "Waktu Sholat Telah Tiba")
+                svcIntent.putExtra("body", localNotification.body ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.")
+                svcIntent.putExtra("isSubuh", channelId.contains("subuh"))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(svcIntent)
+                } else {
+                    context.startService(svcIntent)
+                }
+            } else {
+                localNotification.id?.let { notificationManager.notify(it, buildNotification) }
+            }`
+      );
+      fs.writeFileSync(capNotifManagerPath, kt, 'utf8');
+      console.log('LocalNotificationManager.kt dipatch: notifikasi langsung menjalankan AdzanPlaybackService.');
+    }
+  }
+}
+
+const dismissPath = path.join(capPluginDir, 'NotificationDismissReceiver.kt');
+if (fs.existsSync(dismissPath)) {
+  let kt = fs.readFileSync(dismissPath, 'utf8');
+  if (!kt.includes('ACTION_STOP_ADZAN')) {
+    const anchor = 'val storage = NotificationStorage(context)';
+    if (kt.includes(anchor)) {
+      kt = kt.replace(
+        anchor,
+        `val stopIntent = Intent("${pkg}.ACTION_STOP_ADZAN")
+        stopIntent.setPackage(context.packageName)
+        stopIntent.putExtra("notifId", intExtra)
+        context.sendBroadcast(stopIntent)
+        val storage = NotificationStorage(context)`
+      );
+      fs.writeFileSync(dismissPath, kt, 'utf8');
+      console.log('NotificationDismissReceiver.kt dipatch: swipe notifikasi otomatis menghentikan Adzan.');
+    }
+  }
+}
+
+// 10. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
 const seenColors = new Map();
 for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) {
   const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');
@@ -302,4 +670,4 @@ for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) 
   }
 }
 
-console.log('Konfigurasi Android Ruang Ramadan selesai (0 duplikat resource).');
+console.log('Konfigurasi Android Ruang Ramadan selesai (AdzanPlaybackService + MediaPlayer + Swipe/Hentikan).');

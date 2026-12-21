@@ -71,6 +71,13 @@ export function preloadAdzanAudio(trackId: AdzanTrackId = 'makkah') {
 async function dismissActiveAdzanNotifications() {
   if (isNativeAndroidApp()) {
     try {
+      const bridge = (window as unknown as {RuangRamadanAdzan?: {stopAdzan?: () => void}})
+        .RuangRamadanAdzan;
+      bridge?.stopAdzan?.();
+    } catch {
+      // ignore
+    }
+    try {
       if (activeAdzanNotificationIds.length > 0) {
         await LocalNotifications.cancel({
           notifications: activeAdzanNotificationIds.map((id) => ({id})),
@@ -431,21 +438,21 @@ export async function syncNativeAdzanAlarms(
           : `${settings.leadMinutes} menit menuju ${label} (${timeStr})`;
         const body =
           prayer === 'maghrib'
-            ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan untuk mematikan adzan.`
+            ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`
             : prayer === 'imsak'
               ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur.`
-              : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan untuk mematikan adzan.`;
+              : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`;
 
         notifications.push({
           id: idCounter++,
           title,
           body,
-          channelId: isSubuh ? 'ruang_ramadan_adzan_subuh' : 'ruang_ramadan_adzan',
+          channelId: isSubuh ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
           sound: isSubuh ? 'adzan_subuh.mp3' : 'adzan.mp3',
           smallIcon: 'ic_stat_ramadan',
           iconColor: '#045946',
           actionTypeId: ADZAN_ACTION_TYPE_ID,
-          ongoing: true,
+          ongoing: false,
           autoCancel: false,
           foreground: true,
           schedule: {
@@ -494,31 +501,31 @@ export async function dispatchPrayerNotification(
   const body =
     prayer === 'maghrib'
       ? isNow
-        ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Tekan Hentikan untuk menghentikan adzan.`
+        ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Tekan Hentikan atau geser notifikasi untuk menghentikan adzan.`
         : `Persiapkan berbuka puasa untuk wilayah ${locationLabel}.`
       : prayer === 'imsak'
         ? isNow
           ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan santap sahur.`
           : `Pengingat waktu imsak untuk wilayah ${locationLabel}.`
-        : `Pengingat salat ${label} untuk wilayah ${locationLabel}. Tekan Hentikan untuk menghentikan adzan.`;
+        : `Pengingat salat ${label} untuk wilayah ${locationLabel}. Tekan Hentikan atau geser notifikasi untuk menghentikan adzan.`;
 
   if (isNativeAndroidApp()) {
     try {
       const notifId = Math.floor(Date.now() % 1000000);
       activeAdzanNotificationIds.push(notifId);
-      // Fire immediately without any 800ms delay so sound & notification appear together!
+      // Launch native MediaPlayer AdzanPlaybackService + notification instantaneously
       await LocalNotifications.schedule({
         notifications: [
           {
             id: notifId,
             title,
             body,
-            channelId: prayer === 'subuh' ? 'ruang_ramadan_adzan_subuh' : 'ruang_ramadan_adzan',
+            channelId: prayer === 'subuh' ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
             sound: prayer === 'subuh' ? 'adzan_subuh.mp3' : 'adzan.mp3',
             smallIcon: 'ic_stat_ramadan',
             iconColor: '#045946',
             actionTypeId: ADZAN_ACTION_TYPE_ID,
-            ongoing: true,
+            ongoing: false,
             autoCancel: false,
             foreground: true,
             schedule: {at: new Date(Date.now()), allowWhileIdle: true},

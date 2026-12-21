@@ -410,18 +410,18 @@ export function DoaView({onToast}: DoaViewProps) {
 
                 {/* Latin transliteration */}
                 {item.latin && (
-                  <p className="text-[13px] italic text-[var(--mint)] leading-relaxed">
+                  <p className="text-[14px] font-bold text-[var(--mint)] leading-relaxed">
                     {item.latin}
                   </p>
                 )}
 
                 {/* Translation & clean source */}
                 <div className="border-t border-[var(--line)] pt-3 space-y-1.5">
-                  <p className="text-[14px] text-[var(--muted)] leading-relaxed">
+                  <p className="text-[15px] font-semibold text-[var(--text)] leading-relaxed">
                     {item.translation}
                   </p>
                   {item.reference && (
-                    <p className="text-[11px] text-[var(--muted)]/85 leading-relaxed">
+                    <p className="text-[12px] font-semibold text-[var(--muted)] leading-relaxed">
                       Sumber: {item.reference}
                     </p>
                   )}
