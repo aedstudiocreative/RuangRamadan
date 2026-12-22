@@ -1,10 +1,10 @@
-import {Download, Info, Moon, MoonStar, Sun} from 'lucide-react';
+import {Download, Menu, Moon, MoonStar, Sun} from 'lucide-react';
 import {ThemeMode} from '../types/ramadan';
 
 interface TopBarProps {
   theme: ThemeMode;
   onChangeTheme: (mode: ThemeMode) => void;
-  onOpenAbout: () => void;
+  onOpenMenu: () => void;
   onBrandClick: () => void;
   canInstallPWA: boolean;
   onInstallPWA: () => void;
@@ -13,7 +13,7 @@ interface TopBarProps {
 export function TopBar({
   theme,
   onChangeTheme,
-  onOpenAbout,
+  onOpenMenu,
   onBrandClick,
   canInstallPWA,
   onInstallPWA,
@@ -97,11 +97,12 @@ export function TopBar({
 
         <button
           type="button"
-          onClick={onOpenAbout}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-[12px] font-medium border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--line-strong)] transition-colors whitespace-nowrap shrink-0"
+          onClick={onOpenMenu}
+          aria-label="Buka menu"
+          aria-haspopup="dialog"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--mint)] hover:border-[var(--line-strong)] transition-colors shrink-0"
         >
-          <Info className="w-3.5 h-3.5 text-[var(--mint)]" />
-          <span>Tentang</span>
+          <Menu className="w-[18px] h-[18px]" strokeWidth={2.2} />
         </button>
       </div>
     </header>

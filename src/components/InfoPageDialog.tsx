@@ -1,0 +1,180 @@
+import {BookOpen, FileText, ShieldCheck} from 'lucide-react';
+import {InfoPageType} from './AppMenuDrawer';
+
+interface InfoPageDialogProps {
+  page: InfoPageType | null;
+  onClose: () => void;
+}
+
+const PAGE_CONTENT: Record<
+  InfoPageType,
+  {
+    eyebrow: string;
+    title: string;
+    Icon: typeof BookOpen;
+    sections: Array<{heading: string; body: string}>;
+  }
+> = {
+  guide: {
+    eyebrow: 'Panduan Pengguna',
+    title: 'Cara Penggunaan',
+    Icon: BookOpen,
+    sections: [
+      {
+        heading: '1. Mengatur Lokasi & Jadwal Sholat',
+        body: 'Buka tab Jadwal lalu tekan Deteksi GPS Akurat atau cari salah satu dari 517 kabupaten/kota Indonesia. Jadwal imsakiyah dan waktu sholat otomatis tersimpan agar tetap bisa dilihat saat offline.',
+      },
+      {
+        heading: '2. Notifikasi & Suara Adzan Penuh',
+        body: 'Aktifkan notifikasi di tab Jadwal, pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Di APK Android, adzan tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
+      },
+      {
+        heading: '3. Membaca Al-Qur’an, Do’a & Tasbih',
+        body: 'Gunakan tab Qur’an untuk membaca 114 surah lengkap beserta terjemahan dan penanda terakhir dibaca. Tab Do’a memuat ratusan doa, dzikir, shalawat, dan 99 Asmaul Husna lengkap dengan fitur pencarian, salin teks, serta penghitung tasbih.',
+      },
+      {
+        heading: '4. Murotal 30 Juz & Ruqyah Syar’iyyah',
+        body: 'Buka tab Murotal lalu pilih Murotal 30 Juz atau Ruqyah Syar’iyyah (224 ayat shahih dalam 5 kategori). Pilih qari favorit dari 8 qari dunia dan aktifkan putar otomatis atau ulangi ayat sesuai kebutuhan.',
+      },
+      {
+        heading: '5. Kiblat, Widget & Tema Siang/Malam',
+        body: 'Gunakan tombol Kiblat untuk melihat arah serta jarak menuju Ka’bah. Buka tab Widget untuk memasang mode mengambang real-time atau memasang aplikasi sebagai PWA, dan tekan ikon Bulan/Matahari untuk berganti tema.',
+      },
+    ],
+  },
+  terms: {
+    eyebrow: 'Ketentuan Layanan',
+    title: 'Syarat & Ketentuan',
+    Icon: FileText,
+    sections: [
+      {
+        heading: '1. Tujuan Penggunaan',
+        body: 'Ruang Ramadan disediakan secara gratis sebagai pendamping ibadah harian dan Ramadan bagi umat Islam. Aplikasi dapat digunakan secara pribadi dan non-komersial.',
+      },
+      {
+        heading: '2. Sumber & Akurasi Jadwal Sholat',
+        body: 'Jadwal sholat dan imsakiyah bersumber dari layanan publik Bimas Islam Kemenag RI (MyQuran v3/v2, EQuran.id v2) dengan cadangan Aladhan API. Tetap sesuaikan dengan jadwal resmi masjid atau Kemenag setempat apabila terdapat perbedaan menit.',
+      },
+      {
+        heading: '3. Konten Keagamaan & Audio Streaming',
+        body: 'Teks Al-Qur’an, terjemahan, doa, dan rekaman audio murotal/Ruqyah Syar’iyyah dialirkan dari penyedia terpercaya (EQuran.id, Al Quran Cloud CDN, dan Adhan CDN). Pemutaran streaming memerlukan koneksi internet aktif dan dapat menggunakan kuota data pengguna.',
+      },
+      {
+        heading: '4. Ketersediaan & Pembaruan',
+        body: 'Pengembang berupaya menjaga layanan tetap stabil, namun tidak menjamin ketersediaan tanpa gangguan dari API pihak ketiga. Fitur dan ketentuan dapat diperbarui sewaktu-waktu demi peningkatan kualitas aplikasi.',
+      },
+      {
+        heading: '5. Hak Cipta',
+        body: 'Desain antarmuka, kode aplikasi, serta identitas visual Ruang Ramadan dikelola oleh Aed Studio Creative. Seluruh teks ayat suci Al-Qur’an dan doa merupakan khazanah Islam milik umat.',
+      },
+    ],
+  },
+  privacy: {
+    eyebrow: 'Privasi Data',
+    title: 'Kebijakan & Privasi',
+    Icon: ShieldCheck,
+    sections: [
+      {
+        heading: '1. Tanpa Akun & Tanpa Pelacakan',
+        body: 'Ruang Ramadan tidak mewajibkan pendaftaran akun, tidak menampilkan iklan, dan tidak menjual atau membagikan data pribadi pengguna kepada pihak ketiga.',
+      },
+      {
+        heading: '2. Penggunaan Lokasi',
+        body: 'Akses GPS/lokasi hanya digunakan secara lokal untuk menghitung koordinat jadwal sholat, imsakiyah, dan arah Kompas Kiblat. Koordinat tersimpan hanya di perangkat Anda dan dapat diubah kapan saja secara manual.',
+      },
+      {
+        heading: '3. Penyimpanan Lokal Perangkat',
+        body: 'Preferensi tema Siang/Malam, daftar kota pilihan, checklist ibadah, catatan menu sahur/berbuka, pengaturan adzan, serta penanda terakhir baca Al-Qur’an disimpan secara lokal di penyimpanan perangkat (localStorage).',
+      },
+      {
+        heading: '4. Izin Aplikasi Android',
+        body: 'Pada APK Android, izin Notifikasi, Alarm Tepat Waktu, Lokasi, dan Foreground Service Media Playback hanya dipakai untuk menjalankan jadwal sholat, Kompas Kiblat, serta pemutaran suara adzan penuh tepat waktu.',
+      },
+      {
+        heading: '5. Koneksi Pihak Ketiga & Kontak',
+        body: 'Saat online, aplikasi menghubungi server publik Kemenag/MyQuran, EQuran.id, Aladhan, dan Al Quran Cloud untuk mengambil data jadwal, teks Al-Qur’an, doa, dan audio. Pertanyaan privasi dapat dikirim ke aedstudiocreative@gmail.com.',
+      },
+    ],
+  },
+};
+
+export function InfoPageDialog({page, onClose}: InfoPageDialogProps) {
+  if (!page) return null;
+
+  const content = PAGE_CONTENT[page];
+  const {Icon} = content;
+  const year = new Date().getFullYear();
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-white/75 dark:bg-[#071718]/80"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="info-page-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-lg rounded-3xl border border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] shadow-2xl relative max-h-[90vh] overflow-hidden flex flex-col">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.07]"
+          style={{
+            backgroundImage: `url("${import.meta.env.BASE_URL}assets/islamic-pattern.svg")`,
+            backgroundSize: '84px 84px',
+          }}
+          aria-hidden="true"
+        />
+        <div
+          className="absolute top-0 right-0 w-56 h-56 pointer-events-none opacity-25"
+          style={{
+            background: 'radial-gradient(circle at top right, var(--active-bg) 0%, transparent 72%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 p-6 overflow-y-auto space-y-5">
+          <div className="flex items-start gap-3">
+            <span className="w-11 h-11 rounded-2xl border border-[var(--line-strong)] bg-[var(--active-bg)] text-[var(--mint)] grid place-items-center shrink-0">
+              <Icon className="w-5 h-5" strokeWidth={1.9} />
+            </span>
+            <div>
+              <p className="text-[12px] font-semibold text-[var(--mint)]">{content.eyebrow}</p>
+              <h2
+                id="info-page-title"
+                className="font-display text-[26px] font-bold leading-tight text-[var(--text)] mt-0.5"
+              >
+                {content.title}
+              </h2>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {content.sections.map((section) => (
+              <div
+                key={section.heading}
+                className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-3.5 space-y-1"
+              >
+                <h3 className="text-[13.5px] font-bold text-[var(--text)]">{section.heading}</h3>
+                <p className="text-[13px] font-semibold text-[var(--muted)] leading-relaxed">
+                  {section.body}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full py-2.5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-bold text-[14px] hover:opacity-90 transition-opacity"
+          >
+            Mengerti
+          </button>
+
+          <p className="pt-2 border-t border-[var(--line)] text-center text-[11px] font-semibold text-[var(--muted)]">
+            @ {year} | Aed Studio Creative
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

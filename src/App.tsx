@@ -61,6 +61,8 @@ import {WidgetView} from './components/WidgetView';
 import {FloatingMiniWidget} from './components/FloatingMiniWidget';
 import {QiblaDialog} from './components/QiblaDialog';
 import {AboutDialog} from './components/AboutDialog';
+import {AppMenuDrawer, InfoPageType} from './components/AppMenuDrawer';
+import {InfoPageDialog} from './components/InfoPageDialog';
 import {DedicationDialog} from './components/DedicationDialog';
 import {ExitConfirmDialog} from './components/ExitConfirmDialog';
 
@@ -84,6 +86,8 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState<NavTab>(readInitialTab);
   const [qiblaOpen, setQiblaOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [infoPage, setInfoPage] = useState<InfoPageType | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dedicationOpen, setDedicationOpen] = useState(() => readInitialTab() === 'beranda');
   const [miniWidgetOpen, setMiniWidgetOpen] = useState(false);
@@ -128,6 +132,8 @@ export default function App() {
   const navStateRef = useRef({
     activeTab,
     qiblaOpen,
+    menuOpen,
+    infoPage,
     aboutOpen,
     dedicationOpen,
     iosGuideOpen,
@@ -138,13 +144,15 @@ export default function App() {
     navStateRef.current = {
       activeTab,
       qiblaOpen,
+      menuOpen,
+      infoPage,
       aboutOpen,
       dedicationOpen,
       iosGuideOpen,
       exitConfirmOpen,
       miniWidgetOpen,
     };
-  }, [activeTab, qiblaOpen, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
+  }, [activeTab, qiblaOpen, menuOpen, infoPage, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
 
   // Android hardware / gesture back button handler
   useEffect(() => {
@@ -154,6 +162,14 @@ export default function App() {
       const s = navStateRef.current;
       if (s.exitConfirmOpen) {
         setExitConfirmOpen(false);
+        return;
+      }
+      if (s.menuOpen) {
+        setMenuOpen(false);
+        return;
+      }
+      if (s.infoPage) {
+        setInfoPage(null);
         return;
       }
       if (s.aboutOpen) {
@@ -199,6 +215,8 @@ export default function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (exitConfirmOpen) setExitConfirmOpen(false);
+      else if (menuOpen) setMenuOpen(false);
+      else if (infoPage) setInfoPage(null);
       else if (aboutOpen) setAboutOpen(false);
       else if (qiblaOpen) setQiblaOpen(false);
       else if (dedicationOpen) setDedicationOpen(false);
@@ -206,7 +224,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitConfirmOpen, aboutOpen, qiblaOpen, dedicationOpen, iosGuideOpen]);
+  }, [exitConfirmOpen, menuOpen, infoPage, aboutOpen, qiblaOpen, dedicationOpen, iosGuideOpen]);
 
   const [habits, setHabits] = useState<HabitItem[]>(() => {
     try {
@@ -277,13 +295,10 @@ export default function App() {
     syncNativeStatusBar(theme);
   }, [theme]);
 
-  // Dismiss native fullscreen splash once app UI has mounted (native also has a 1.5s hard failsafe)
+  // Single native splash is handled directly by Android; ensure Capacitor splash stays hidden
   useEffect(() => {
     if (!isNativeAndroid) return;
-    const t = window.setTimeout(() => {
-      hideNativeSplash();
-    }, 650);
-    return () => window.clearTimeout(t);
+    hideNativeSplash();
   }, [isNativeAndroid]);
 
   // Sync hash navigation
@@ -562,7 +577,7 @@ export default function App() {
           <TopBar
             theme={theme}
             onChangeTheme={setTheme}
-            onOpenAbout={() => setAboutOpen(true)}
+            onOpenMenu={() => setMenuOpen(true)}
             onBrandClick={() => navigate('beranda')}
             canInstallPWA={!isInstalled && (isInstallable || isIOS)}
             onInstallPWA={handleInstallPWA}
@@ -683,6 +698,13 @@ export default function App() {
       )}
 
       <QiblaDialog open={qiblaOpen} onClose={() => setQiblaOpen(false)} location={location} />
+      <AppMenuDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onOpenAbout={() => setAboutOpen(true)}
+        onOpenInfoPage={(page) => setInfoPage(page)}
+      />
+      <InfoPageDialog page={infoPage} onClose={() => setInfoPage(null)} />
       <AboutDialog
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
