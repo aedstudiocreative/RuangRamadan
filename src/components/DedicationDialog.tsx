@@ -52,8 +52,8 @@ export function DedicationDialog({open, onClose}: DedicationDialogProps) {
               id="dedication-modal-title"
               className="mt-1.5 font-display text-[26px] sm:text-[32px] leading-tight text-[var(--text)]"
             >
-              Untuk Almarhum Ayah &amp;{' '}
-              <em className="italic font-normal text-[var(--mint)]">Almarhumah Ibu</em>
+              Untuk Almarhum Bpk.Bahrum &amp;{' '}
+              <em className="italic font-normal text-[var(--mint)]">Almarhumah Mak.Rohanah</em>
             </h2>
             <p className="mt-2.5 text-[13px] sm:text-[14px] text-[var(--muted)] leading-relaxed max-w-md mx-auto">
               Aplikasi Ruang Ramadan ini didedikasikan sepenuh hati untuk kedua almarhum dan
