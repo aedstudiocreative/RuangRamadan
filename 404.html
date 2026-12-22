@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Ruang Ramadan — Jadwal Imsakiyah, Sholat, Qur’an &amp; Do’a</title>
+    <meta name="description" content="Ruang ibadah Ramadan dengan jadwal imsakiyah &amp; sholat akurat berbasis lokasi, notifikasi adzan, hitung mundur berbuka puasa, Doa &amp; Asmaul Husna, Al-Qur'an 114 surah, Murotal 30 juz, Kompas Kiblat, mode gelap, dan widget real-time." />
+    <meta property="og:title" content="Ruang Ramadan — Jadwal Imsakiyah, Sholat, Qur’an &amp; Do’a" />
+    <meta property="og:description" content="Jadwal sholat &amp; imsakiyah otomatis berbasis lokasi, hitung mundur berbuka puasa, notifikasi pengingat sholat, Do'a, Al-Qur'an, Murotal 30 juz, dan Kompas Kiblat." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f2faf6" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ramadan" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=El+Messiri:wght@600;700&family=JetBrains+Mono:wght@600;700&family=Reem+Kufi:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ruang-ramadan-theme-v2');
+          var theme = saved === 'dark' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.dataset.theme = theme;
+          root.classList.toggle('dark', theme === 'dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'light' ? '#f2faf6' : '#071718');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
