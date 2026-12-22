@@ -1,4 +1,4 @@
-import {Heart, X} from 'lucide-react';
+import {Heart} from 'lucide-react';
 
 interface AboutDialogProps {
   open: boolean;
@@ -40,16 +40,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
         />
 
         <div className="relative z-10 p-6 overflow-y-auto space-y-5">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup tentang aplikasi"
-            className="absolute top-5 right-5 p-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)] transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
-          <div className="pr-10">
+          <div>
             <p className="text-[12px] font-medium text-[var(--mint)]">Tentang aplikasi</p>
             <h2
               id="about-modal-title"
@@ -66,28 +57,32 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
             <p>
               <strong className="text-[var(--text)]">Jadwal Sholat &amp; Imsakiyah Akurat:</strong>{' '}
               Berlokasi awal di Malangbong, Kab. Garut dan mendukung deteksi GPS otomatis atau
-              pilihan 500+ kabupaten/kota Indonesia. Data diambil berlapis dari sumber resmi Bimas
+              pilihan 517 kabupaten/kota Indonesia. Data diambil berlapis dari sumber resmi Bimas
               Islam Kemenag RI (MyQuran v3, EQuran.id v2, dan MyQuran v2) dengan cadangan Aladhan
               API metode Kemenag RI + ihtiyat +2 menit serta penyimpanan offline.
             </p>
             <p>
               <strong className="text-[var(--text)]">Notifikasi &amp; Adzan Penuh:</strong>{' '}
               Mendukung notifikasi pengingat waktu sholat dengan suara adzan penuh (Makkah, Madinah,
-              Mishary Rashid Alafasy, dan bacaan khusus Subuh). Pada versi APK Android, rekaman
-              adzan penuh tertanam offline dan terjadwal otomatis lewat channel alarm prioritas
-              tinggi.
+              Mishary Rashid Alafasy, dan bacaan khusus Subuh). Pada APK Android, adzan diputar
+              melalui layanan audio alarm khusus sehingga tetap berkumandang meski tombol volume
+              ditekan atau bilah notifikasi diusap, dan hanya berhenti saat Anda menekan{' '}
+              <strong className="text-[var(--text)]">Hentikan</strong> atau menggeser notifikasi ke
+              kiri/kanan.
             </p>
             <p>
               <strong className="text-[var(--text)]">Al-Qur’an, Do’a &amp; Murotal:</strong> Memuat
-              114 surah dan terjemahan Indonesia dari EQuran.id, 384 doa &amp; hikmah, 204 dzikir &amp;
-              hikmah, 37 shalawat Nabi ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id
-              (seluruhnya terverifikasi &amp; offline), serta murotal streaming 30 juz oleh Mishary
-              Rashid Alafasy.
+              114 surah dan terjemahan Indonesia (EQuran.id), 384 Doa &amp; Hikmah, 204 Dzikir &amp;
+              Hikmah, 37 Shalawat Nabi ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id,
+              1.110 Mutiara Islami &amp; 501 Ayat Pilihan (berganti otomatis tiap 10 detik),
+              murotal streaming 30 juz, serta 224 ayat Ruqyah Syar’iyyah pilihan dari 8 qari dunia
+              (1.792 rekaman audio).
             </p>
             <p>
-              <strong className="text-[var(--text)]">Kompas Kiblat &amp; Widget:</strong> Menghitung
-              bearing great-circle dari lokasi Anda menuju Ka’bah di Makkah, dilengkapi mode widget
-              mengambang real-time, jendela Picture-in-Picture, dan dukungan PWA untuk layar utama.
+              <strong className="text-[var(--text)]">Tampilan, Kiblat &amp; Widget:</strong>{' '}
+              Mengusung tipografi kaligrafi Ramadan yang tebal dan jernih, status bar &amp; bilah
+              navigasi APK transparan selaras tema Siang/Malam, Kompas Kiblat great-circle menuju
+              Ka’bah, mode widget mengambang real-time, Picture-in-Picture, dan dukungan PWA offline.
             </p>
           </div>
 

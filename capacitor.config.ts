@@ -4,7 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.aedstudiocreative.ruangramadan',
   appName: 'Ruang Ramadan',
   webDir: 'dist',
-  backgroundColor: '#071718',
+  backgroundColor: '#f2faf6',
   server: {
     androidScheme: 'https',
     cleartext: false,
@@ -22,9 +22,9 @@ const config: CapacitorConfig = {
       splashImmersive: true,
     },
     StatusBar: {
-      style: 'DARK',
-      backgroundColor: '#071718',
-      overlaysWebView: false,
+      style: 'LIGHT',
+      backgroundColor: '#f2faf6',
+      overlaysWebView: true,
     },
     LocalNotifications: {
       smallIcon: 'ic_stat_ramadan',

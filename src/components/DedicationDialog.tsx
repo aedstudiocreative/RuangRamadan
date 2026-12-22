@@ -1,4 +1,4 @@
-import {ArrowRight, Heart, X} from 'lucide-react';
+import {ArrowRight, Heart} from 'lucide-react';
 
 interface DedicationDialogProps {
   open: boolean;
@@ -39,15 +39,6 @@ export function DedicationDialog({open, onClose}: DedicationDialogProps) {
         />
 
         <div className="relative z-10 overflow-y-auto p-5 sm:p-7 space-y-5">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup dedikasi"
-            className="absolute top-4 right-4 p-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--muted)] hover:text-[var(--text)] transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-
           {/* Header */}
           <div className="text-center pt-1">
             <div className="mx-auto w-12 h-12 rounded-2xl border border-[var(--line-strong)] bg-[var(--gold-soft)] text-[var(--gold)] grid place-items-center">

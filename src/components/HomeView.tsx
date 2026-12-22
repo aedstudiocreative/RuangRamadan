@@ -150,7 +150,7 @@ export function HomeView({
             {currentPearl.text}
           </p>
           <p className="mt-1.5 text-[12px] text-[var(--muted)]/80">
-            Mutiara Islami · Berganti otomatis tiap 10 detik · {tzLabel}
+            Mutiara Islami
           </p>
         </div>
       </div>
@@ -490,7 +490,7 @@ export function HomeView({
             “{currentAyat.text}”
           </p>
           <footer className="mt-2 text-[12px] text-[var(--muted)]">
-            {currentAyat.source} · Berganti otomatis tiap 10 detik
+            {currentAyat.source}
           </footer>
         </div>
       </blockquote>

@@ -25,6 +25,8 @@ html[data-theme="light"] {
   --font-sans: "El Messiri", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-arabic: "Amiri", "Traditional Arabic", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --native-inset-top: 0px;
+  --native-inset-bottom: 0px;
 }
 
 html.dark,
@@ -326,7 +328,11 @@ html[data-theme="dark"] .ramadan-panel-interactive {
   border-radius: 9999px;
 }
 
-/* Mobile bottom safe area padding */
+/* Mobile top & bottom safe area padding (supports Web env() + Android edge-to-edge insets) */
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--native-inset-top, 0px));
+}
+
 .pb-safe {
-  padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px), var(--native-inset-bottom, 0px));
 }

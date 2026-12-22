@@ -74,10 +74,56 @@ fs.writeFileSync(
   path.join(valuesDir, 'colors.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#071718</color>
-    <color name="colorPrimaryDark">#071718</color>
-    <color name="colorAccent">#93E5CE</color>
+    <color name="colorPrimary">#F2FAF6</color>
+    <color name="colorPrimaryDark">#F2FAF6</color>
+    <color name="colorAccent">#034D3C</color>
     <color name="splash_background">#071718</color>
+</resources>
+`,
+  'utf8'
+);
+
+// Ensure AppTheme.NoActionBar uses transparent edge-to-edge system bars without grey contrast scrim
+const stylesPath = path.join(valuesDir, 'styles.xml');
+const barStyleItemsBase = `
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F2FAF6</item>`;
+if (fs.existsSync(stylesPath)) {
+  let stylesXml = fs.readFileSync(stylesPath, 'utf8');
+  if (!stylesXml.includes('android:windowLightStatusBar')) {
+    const noActionBarRegex = /(<style\s+name="AppTheme\.NoActionBar"[^>]*>)([\s\S]*?)(<\/style>)/;
+    if (noActionBarRegex.test(stylesXml)) {
+      stylesXml = stylesXml.replace(noActionBarRegex, (_m, open, body, close) => {
+        const cleanedBody = body
+          .replace(/<item\s+name="android:(statusBarColor|navigationBarColor|windowLightStatusBar|windowBackground)"[^>]*>[\s\S]*?<\/item>/g, '')
+          .trimEnd();
+        return `${open}${cleanedBody}${barStyleItemsBase}\n    ${close}`;
+      });
+      fs.writeFileSync(stylesPath, stylesXml, 'utf8');
+      console.log('values/styles.xml dikonfigurasi dengan status bar transparan & ikon gelap.');
+    }
+  }
+}
+
+const valuesV29Dir = path.join(resDir, 'values-v29');
+ensureDir(valuesV29Dir);
+fs.writeFileSync(
+  path.join(valuesV29Dir, 'styles.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowBackground">#F2FAF6</item>
+    </style>
 </resources>
 `,
   'utf8'
@@ -437,26 +483,135 @@ public class AdzanPlaybackService extends Service {
   'utf8'
 );
 
-// 7. Write MainActivity.java with silent high-priority channels (v2) + JS stop helper
+// 7. Write MainActivity.java with silent high-priority channels (v2),
+//    edge-to-edge themed status/navigation bars (no grey scrim on Android 10-16),
+//    safe-area CSS inset injection, and JS bridge helpers.
 if (mainActivityPath) {
   const updatedJava = `package ${pkg};
 
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final String PREFS_NAME = "ruang_ramadan_prefs";
+    private static final String KEY_IS_DARK = "is_dark";
+    private int lastTopDp = 0;
+    private int lastBottomDp = 0;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         createAdzanNotificationChannels();
+        applySystemBars(getSavedDarkMode());
+        setupWindowInsetsBridge();
         if (bridge != null && bridge.getWebView() != null) {
-            bridge.getWebView().addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
+            WebView webView = bridge.getWebView();
+            webView.addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
+            webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 350);
+            webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 1200);
         }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applySystemBars(getSavedDarkMode());
+        pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            applySystemBars(getSavedDarkMode());
+        }
+    }
+
+    private boolean getSavedDarkMode() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        return prefs.getBoolean(KEY_IS_DARK, false);
+    }
+
+    private void applySystemBars(boolean isDark) {
+        Window window = getWindow();
+        if (window == null) return;
+
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        window.clearFlags(
+            WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS |
+            WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+        );
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+
+        int bgColor = isDark ? Color.parseColor("#071718") : Color.parseColor("#F2FAF6");
+        window.getDecorView().setBackgroundColor(bgColor);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+
+        // Transparent bars so the app's own full-screen background seamlessly fills behind them
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+
+        WindowInsetsControllerCompat controller =
+            WindowCompat.getInsetsController(window, window.getDecorView());
+        if (controller != null) {
+            // Light mode -> dark icons; Dark mode -> white icons
+            controller.setAppearanceLightStatusBars(!isDark);
+            controller.setAppearanceLightNavigationBars(!isDark);
+        }
+    }
+
+    private void setupWindowInsetsBridge() {
+        View decor = getWindow() != null ? getWindow().getDecorView() : null;
+        if (decor == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        if (density <= 0f) density = 1f;
+        final float scale = density;
+
+        ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
+            Insets bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            int topDp = Math.round(bars.top / scale);
+            int bottomDp = Math.round(bars.bottom / scale);
+            lastTopDp = topDp;
+            lastBottomDp = bottomDp;
+            pushSafeAreaInsetsToWeb(topDp, bottomDp);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(decor);
+    }
+
+    private void pushSafeAreaInsetsToWeb(int topDp, int bottomDp) {
+        if (bridge == null || bridge.getWebView() == null) return;
+        final WebView webView = bridge.getWebView();
+        final String js =
+            "document.documentElement.style.setProperty('--native-inset-top','" + topDp + "px');" +
+            "document.documentElement.style.setProperty('--native-inset-bottom','" + bottomDp + "px');";
+        webView.post(() -> {
+            try {
+                webView.evaluateJavascript(js, null);
+            } catch (Exception ignored) {}
+        });
     }
 
     private class AdzanJsBridge {
@@ -465,6 +620,16 @@ public class MainActivity extends BridgeActivity {
             AdzanStopReceiver receiver = new AdzanStopReceiver();
             android.content.Intent i = new android.content.Intent(AdzanStopReceiver.ACTION_STOP_ADZAN);
             receiver.onReceive(MainActivity.this, i);
+        }
+
+        @JavascriptInterface
+        public void setSystemBarsTheme(boolean isDark) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putBoolean(KEY_IS_DARK, isDark).apply();
+            runOnUiThread(() -> {
+                applySystemBars(isDark);
+                pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+            });
         }
     }
 
@@ -501,7 +666,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, updatedJava, 'utf8');
-  console.log('MainActivity.java dikonfigurasi dengan silent channels v2 & AdzanJsBridge.');
+  console.log('MainActivity.java dikonfigurasi: edge-to-edge themed status/nav bar, safe-area insets, silent channels v2 & AdzanJsBridge.');
 }
 
 // 8. Patch AndroidManifest.xml with permissions, AdzanPlaybackService & AdzanStopReceiver

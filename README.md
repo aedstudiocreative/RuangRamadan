@@ -1,49 +1,53 @@
 # Ruang Ramadan
 
-Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **Android APK (Capacitor)** dengan tema emerald-emas, mode siang/malam, jadwal sholat & imsakiyah otomatis berbasis lokasi, notifikasi suara adzan penuh, Al-Qur’an 114 surah, Do’a & Asmaul Husna, Murotal 30 juz, Kompas Kiblat, dan widget hitung mundur real-time.
+Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **Android APK (Capacitor 9)** dengan nuansa kaca bening bersih tanpa blur, tipografi kaligrafi Ramadan yang tegas dan terbaca jelas, tema **Siang/Malam**, jadwal sholat & imsakiyah resmi Kemenag RI, layanan adzan penuh tahan tombol volume, Al-Qur’an 114 surah, ribuan doa/dzikir/shalawat terverifikasi, Murotal 30 juz & **Ruqyah Syar’iyyah**, Kompas Kiblat, dan widget hitung mundur real-time.
 
 ## Fitur Utama
 
 - **Jadwal Sholat & Imsakiyah Akurat**
-  - Deteksi lokasi otomatis via GPS (Aladhan API, metode Kemenag RI).
-  - Pilihan manual 500+ kabupaten/kota Indonesia dari **MyQuran v3 (Bimas Islam Kemenag)**.
-  - Tabel jadwal Imsakiyah bulanan lengkap dengan sorotan hari ini & cache offline.
-- **Hitung Mundur Waktu Berbuka & Imsak Real-Time**
-  - Widget utama dengan progres melingkar (ring progress) untuk waktu berbuka (Maghrib) atau Imsak/Sahur.
-  - Jam digital real-time sesuai zona waktu lokasi (`WIB` / `WITA` / `WIT`).
-- **Notifikasi Pengingat & Suara Adzan Penuh**
+  - Lokasi awal **Malangbong, Kab. Garut**, mendukung deteksi **GPS akurat** maupun pilihan manual **517 kabupaten/kota** di Indonesia.
+  - Sumber data berlapis resmi **Bimas Islam Kemenag RI**: `MyQuran v3 → EQuran.id v2 → MyQuran v2`, dengan cadangan `Aladhan API` (metode Kemenag RI + ihtiyat `+2` menit) dan cache offline.
+  - Tabel jadwal Imsakiyah bulanan lengkap dengan sorotan hari ini.
+- **Hitung Mundur Real-Time & Kutipan Otomatis**
+  - Widget hitung mundur melingkar (ring progress) untuk waktu berbuka (Maghrib) atau Imsak/Sahur beserta jam digital sesuai zona waktu (`WIB` / `WITA` / `WIT`).
+  - **1.110 Mutiara Islami** dan **501 Ayat Pilihan Al-Qur’an** (terjemahan Kemenag RI) yang berganti otomatis setiap 10 detik secara tenang tanpa label keterangan yang mengganggu.
+- **Notifikasi Pengingat & Layanan Adzan Penuh**
   - Pilihan mode **Suara Adzan Penuh** (Masjidil Haram, Masjid Nabawi, Mishary Rashid Alafasy, dan bacaan khusus Subuh) atau **Nada Lembut**.
-  - Pengingat tepat waktu atau `5 / 10 / 15` menit sebelumnya dengan tombol uji suara & hentikan adzan.
-  - Pada APK Android, rekaman adzan penuh tertanam **offline** di `res/raw/` dan dijadwalkan otomatis 7 hari ke depan melalui channel alarm prioritas tinggi (`ruang_ramadan_adzan` & `ruang_ramadan_adzan_subuh`).
-- **Widget Layar Utama & Mode Mengambang**
-  - Pratinjau 3 gaya widget real-time (`Ringkas 2×1`, `Lengkap 4×2`, `Fokus Berbuka`).
-  - Mode **Widget Mengambang** di dalam aplikasi serta dukungan **Document Picture-in-Picture** (desktop Chromium).
-  - Dukungan instalasi **PWA** ke layar utama Android & iOS Safari lengkap dengan pintasan cepat.
-- **Do’a, Dzikir & 99 Asmaul Husna**
-  - Katalog kurasi lokal (offline) dan pencarian langsung ke 227 doa dari **EQuran.id**.
-  - Dilengkapi teks Arab, transliterasi latin, arti Indonesia, dan tombol salin.
-- **Al-Qur’an 114 Surah & Murotal 30 Juz**
-  - Bacaan Al-Qur’an lengkap dengan teks Arab (`Amiri`), latin, terjemahan Indonesia, pengaturan ukuran huruf, audio per surah, dan penanda terakhir dibaca.
-  - Pemutar **Murotal 30 Juz** streaming oleh Mishary Rashid Alafasy (Al Quran Cloud CDN) dengan mode lanjut otomatis antar ayat.
-- **Kompas Kiblat**
-  - Perhitungan bearing great-circle dan jarak menuju Ka’bah dari koordinat lokasi pengguna beserta dial sensor kompas perangkat.
-- **Checklist Ibadah & Rencana Sahur/Berbuka**
-  - Checklist harian tersimpan otomatis per tanggal serta catatan menu sahur dan berbuka di perangkat.
-- **Mode Siang & Gelap + Navigasi APK**
-  - Pengalihan tema `Siang` / `Malam` yang selaras di seluruh halaman, dialog, status bar Android, dan PWA.
-  - Tombol **Kembali** di APK Android otomatis menutup dialog/kembali ke Beranda dan menampilkan **dialog konfirmasi keluar** sebelum menutup aplikasi.
+  - Pengingat tepat waktu atau `5 / 10 / 15` menit sebelumnya, lengkap dengan bilah kendali mengambang bertombol **Hentikan** di aplikasi dan Service Worker.
+  - Pada **APK Android**, rekaman adzan penuh tertanam **offline** di `res/raw/` dan diputar melalui **`AdzanPlaybackService`** (`MediaPlayer` jalur `USAGE_ALARM`, channel hening prioritas tinggi `ruang_ramadan_adzan_v2` & `ruang_ramadan_adzan_subuh_v2`). Suara adzan muncul bersamaan dengan notifikasi tanpa jeda, **tidak berhenti** saat tombol volume ditekan atau bilah notifikasi diusap, dan hanya berhenti ketika pengguna menekan **Hentikan** atau **menggeser notifikasi ke kiri/kanan**.
+- **Do’a & Hikmah, Dzikir, Shalawat & Asmaul Husna**
+  - Seluruh katalog tersusun rapi dalam satu baris tab yang mudah dinavigasi, lengkap dengan pencarian, teks Arab, transliterasi latin tebal, terjemahan Indonesia, penghitung tasbih, sitasi sumber, dan tombol salin:
+    - **384 Doa & Hikmah** terverifikasi (Al-Qur’an/Para Nabi, Hisnul Muslim, & 99 munajat Asmaul Husna)
+    - **204 Dzikir & Hikmah** terverifikasi
+    - **37 Shalawat Nabi ﷺ** terverifikasi
+    - **219 Doa Harian**
+    - **99 Asmaul Husna**
+    - **227 Doa EQuran.id**
+- **Al-Qur’an 114 Surah, Murotal 30 Juz & Ruqyah Syar’iyyah**
+  - Bacaan Al-Qur’an lengkap 114 surah dengan font Arab (`Amiri`), latin tegas, terjemahan Indonesia, pengaturan ukuran huruf, audio per surah, dan penanda terakhir dibaca.
+  - **2 tab pemutar Murotal terpadu**:
+    - **Murotal 30 Juz** streaming ayat demi ayat dengan fitur lanjut otomatis dan ulangi ayat.
+    - **Ruqyah Syar’iyyah** memuat **224 ayat shahih & unik** dalam 5 kategori (*Perlindungan Utama, Penolak Sihir, Ayat Syifa’, Ketenangan Hati, Gangguan & ‘Ain*) dengan kolom pencarian dan daftar nomor ayat interaktif.
+  - Mendukung pilihan **8 qari dunia terverifikasi** (`Alafasy, As-Sudais, Al-Muaiqly, Al-Husary, Al-Minshawi, Abdul Basit, Al-Hudhaify, Ash-Shatri`) — total **1.792 rekaman audio Ruqyah Syar’iyyah**.
+- **Sebuah Dedikasi**
+  - Halaman popup dedikasi untuk **almarhum Ayah dan almarhumah Ibu** yang muncul otomatis saat membuka Beranda, dilengkapi doa untuk kedua orang tua, **QS. Al-Fatihah (1–7)** beserta terjemahan Kemenag RI, dan doa bagi para pembaca/pengguna aplikasi.
+- **Kompas Kiblat, Widget & Tampilan**
+  - Kompas Kiblat berbasis perhitungan bearing great-circle dan jarak menuju Ka’bah.
+  - Pratinjau 3 gaya widget real-time (`Ringkas 2×1`, `Lengkap 4×2`, `Fokus Berbuka`), mode **Widget Mengambang**, dukungan **Document Picture-in-Picture**, dan instalasi **PWA**.
+  - Tipografi kaligrafi Ramadan/Idul Fitri (`Reem Kufi`, `El Messiri`, `Amiri`, `JetBrains Mono`) dengan ketebalan `600–700` dan kontras tinggi di seluruh halaman.
+  - **Status bar & navigation bar APK Android** transparan edge-to-edge tanpa bayangan abu-abu, otomatis selaras dengan tema **Siang** (`#F2FAF6`, ikon gelap) maupun **Malam** (`#071718`, ikon putih), serta jarak aman (safe-area) otomatis dan dialog konfirmasi keluar saat menekan tombol Kembali.
 
 ## Teknologi
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
-- **PWA:** `vite-plugin-pwa`, Workbox offline caching, Web App Manifest
-- **Android APK:** Capacitor 7+ (`@capacitor/core`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/geolocation`, `@capacitor/splash-screen`, `@capacitor/status-bar`)
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
+- **PWA:** `vite-plugin-pwa`, Workbox offline caching, `sw-adzan-handler.js`, Web App Manifest
+- **Android APK:** Capacitor 9 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/geolocation`, `@capacitor/splash-screen`, `@capacitor/status-bar`)
 - **Sumber Data & Audio:**
-  - MyQuran v3 (Bimas Islam Kemenag RI)
-  - Aladhan API (metode Kemenag RI) & Adhan CDN
-  - EQuran.id v2 (114 Surah & katalog Doa)
-  - Al Quran Cloud CDN (Murotal 30 juz)
-  - NU Online (99 Asmaul Husna)
+  - MyQuran v3 & v2 (Bimas Islam Kemenag RI)
+  - EQuran.id v2 (114 Surah, Jadwal Sholat, & Katalog Doa)
+  - Aladhan API (cadangan metode Kemenag RI + ihtiyat) & Adhan CDN
+  - Al Quran Cloud CDN (Murotal 30 Juz & Ruqyah Syar’iyyah dari 8 qari)
+  - NU Online (99 Asmaul Husna) & Kemenag RI (Al-Fatihah & 501 Ayat Pilihan)
 
 ## Menjalankan Secara Lokal
 
@@ -60,7 +64,7 @@ npm run build
 
 ## Build APK Android via GitHub Actions
 
-Proyek ini sudah dilengkapi workflow otomatis `.github/workflows/build-apk.yml`, skrip `scripts/setup-android-adzan.mjs`, serta aset icon dan splash screen (`resources/`) yang selaras dengan PWA.
+Proyek ini sudah dilengkapi workflow otomatis `.github/workflows/build-apk.yml`, skrip `scripts/setup-android-adzan.mjs` (mengonfigurasi `AdzanPlaybackService`, `AdzanStopReceiver`, channel hening `v2`, patch Capacitor 9 Kotlin plugin, status/navigation bar edge-to-edge, ikon & splash screen), serta aset `resources/`.
 
 ### 1. Buat / Siapkan Keystore Secara Lokal (Jangan Di-Commit)
 

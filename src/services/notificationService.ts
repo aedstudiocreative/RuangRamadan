@@ -239,9 +239,21 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 
 export async function syncNativeStatusBar(theme: ThemeMode) {
   if (!Capacitor.isNativePlatform()) return;
+  const isDark = theme === 'dark';
   try {
-    await StatusBar.setStyle({style: theme === 'dark' ? Style.Dark : Style.Light});
-    await StatusBar.setBackgroundColor({color: theme === 'dark' ? '#071718' : '#ffffff'});
+    const bridge = (
+      window as unknown as {
+        RuangRamadanAdzan?: {setSystemBarsTheme?: (dark: boolean) => void};
+      }
+    ).RuangRamadanAdzan;
+    bridge?.setSystemBarsTheme?.(isDark);
+  } catch {
+    // ignore if bridge not attached
+  }
+  try {
+    await StatusBar.setOverlaysWebView({overlay: true});
+    await StatusBar.setStyle({style: isDark ? Style.Dark : Style.Light});
+    await StatusBar.setBackgroundColor({color: isDark ? '#071718' : '#f2faf6'});
   } catch {
     // ignore on unsupported environments
   }

@@ -266,7 +266,7 @@ export default function App() {
     root.classList.toggle('dark', theme === 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#071718');
+      meta.setAttribute('content', theme === 'light' ? '#f2faf6' : '#071718');
     }
     try {
       localStorage.setItem(THEME_KEY, theme);
@@ -547,7 +547,7 @@ export default function App() {
         locationLabel={location.label}
       />
 
-      <div className="flex-1 min-w-0 relative z-10 flex flex-col">
+      <div className="flex-1 min-w-0 relative z-10 flex flex-col pt-safe">
         <div className="w-full max-w-[1060px] mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col">
           <TopBar
             theme={theme}
@@ -652,7 +652,7 @@ export default function App() {
             )}
           </main>
 
-          <footer className="flex items-center justify-center pt-4 pb-[72px] lg:pb-4 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
+          <footer className="flex items-center justify-center pt-4 pb-[calc(72px+max(env(safe-area-inset-bottom,0px),var(--native-inset-bottom,0px)))] lg:pb-4 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
             <span>@ {currentYear} | Aed Studio Creative</span>
           </footer>
         </div>
@@ -718,7 +718,7 @@ export default function App() {
         <div
           role="alert"
           aria-live="assertive"
-          className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 pl-4 pr-2 py-2 rounded-2xl border border-rose-500/50 bg-[var(--panel-solid)] shadow-2xl max-w-[92vw]"
+          className="fixed top-[calc(1rem+max(env(safe-area-inset-top,0px),var(--native-inset-top,0px)))] left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 pl-4 pr-2 py-2 rounded-2xl border border-rose-500/50 bg-[var(--panel-solid)] shadow-2xl max-w-[92vw]"
         >
           <span className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text)] whitespace-nowrap">
             <Volume2 className="w-4 h-4 text-rose-600 dark:text-rose-400 animate-pulse shrink-0" />
