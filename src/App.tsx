@@ -32,6 +32,7 @@ import {
   dispatchPrayerNotification,
   getNotificationPermission,
   getNotificationSettings,
+  hideNativeSplash,
   isNativeAndroidApp,
   playFullAdzan,
   playReminderChime,
@@ -275,6 +276,15 @@ export default function App() {
     }
     syncNativeStatusBar(theme);
   }, [theme]);
+
+  // Dismiss native fullscreen splash once app UI has mounted (native also has a 1.5s hard failsafe)
+  useEffect(() => {
+    if (!isNativeAndroid) return;
+    const t = window.setTimeout(() => {
+      hideNativeSplash();
+    }, 650);
+    return () => window.clearTimeout(t);
+  }, [isNativeAndroid]);
 
   // Sync hash navigation
   useEffect(() => {

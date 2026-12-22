@@ -1,5 +1,6 @@
 import {Capacitor} from '@capacitor/core';
 import {LocalNotifications} from '@capacitor/local-notifications';
+import {SplashScreen} from '@capacitor/splash-screen';
 import {StatusBar, Style} from '@capacitor/status-bar';
 import {
   AdzanTrackId,
@@ -256,6 +257,25 @@ export async function syncNativeStatusBar(theme: ThemeMode) {
     await StatusBar.setBackgroundColor({color: isDark ? '#071718' : '#f2faf6'});
   } catch {
     // ignore on unsupported environments
+  }
+}
+
+export async function hideNativeSplash() {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const bridge = (
+      window as unknown as {
+        RuangRamadanAdzan?: {hideSplash?: () => void};
+      }
+    ).RuangRamadanAdzan;
+    bridge?.hideSplash?.();
+  } catch {
+    // ignore if bridge unavailable
+  }
+  try {
+    await SplashScreen.hide({fadeOutDuration: 200});
+  } catch {
+    // ignore
   }
 }
 

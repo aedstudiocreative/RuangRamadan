@@ -122,7 +122,89 @@ fs.writeFileSync(
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:windowBackground">#F2FAF6</item>
+        <item name="android:windowBackground">#071718</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@drawable/splash</item>
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
+`,
+  'utf8'
+);
+
+// Create crisp transparent-background vector logo for Android 12+ system splash
+// (eliminates ugly square box on Samsung One UI / Android 12-16)
+const drawableDir = path.join(resDir, 'drawable');
+ensureDir(drawableDir);
+fs.writeFileSync(
+  path.join(drawableDir, 'ic_splash_logo.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Glowing crescent moon (gold) -->
+    <path
+        android:fillColor="#E9D396"
+        android:pathData="M158,92 C126,92 100,118 100,150 C100,182 126,208 158,208 C173,208 186,202 196,193 C190,196 183,197 175,197 C146,197 123,174 123,145 C123,121 139,101 162,95 C161,93 159,92 158,92 Z" />
+    <!-- 8-point star -->
+    <path
+        android:fillColor="#FBF2D4"
+        android:pathData="M180,108 L184,116 L193,116 L188,123 L192,131 L183,130 L179,138 L175,130 L166,131 L170,123 L165,116 L174,116 Z" />
+    <!-- Subtle gold horizon bar -->
+    <path
+        android:fillColor="#CBB275"
+        android:pathData="M104,216 L184,216 C186,216 188,217.5 188,219.5 C188,221.5 186,223 184,223 L104,223 C102,223 100,221.5 100,219.5 C100,217.5 102,216 104,216 Z" />
+</vector>
+`,
+  'utf8'
+);
+
+// Android 12+ (API 31-36) full-screen emerald splash theme matching splash.png (#071718)
+const valuesV31Dir = path.join(resDir, 'values-v31');
+ensureDir(valuesV31Dir);
+fs.writeFileSync(
+  path.join(valuesV31Dir, 'styles.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowBackground">#071718</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowSplashScreenBackground">#071718</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#071718</item>
+        <item name="android:windowSplashScreenAnimationDuration">250</item>
+        <item name="android:postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">#071718</item>
     </style>
 </resources>
 `,
@@ -145,7 +227,7 @@ fs.writeFileSync(
   path.join(rawDir, 'keep.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adzan,@raw/adzan_subuh,@drawable/ic_stat_ramadan,@drawable/splash" />
+    tools:keep="@raw/adzan,@raw/adzan_subuh,@drawable/ic_stat_ramadan,@drawable/splash,@drawable/ic_splash_logo" />
 `,
   'utf8'
 );
@@ -483,12 +565,16 @@ public class AdzanPlaybackService extends Service {
   'utf8'
 );
 
-// 7. Write MainActivity.java with silent high-priority channels (v2),
-//    edge-to-edge themed status/navigation bars (no grey scrim on Android 10-16),
-//    safe-area CSS inset injection, and JS bridge helpers.
+// 7. Write MainActivity.java with:
+//    - Non-blocking full-screen splash overlay (@drawable/splash, CENTER_CROP, guaranteed dismiss <= 1.5s)
+//    - Edge-to-edge transparent themed status/navigation bars (no grey scrim on Android 10-16)
+//    - Safe WindowInsets listener attached to android.R.id.content (NEVER DecorView!)
+//    - Silent high-priority Adzan channels (v2) & AdzanJsBridge (stopAdzan, setSystemBarsTheme, hideSplash)
 if (mainActivityPath) {
   const updatedJava = `package ${pkg};
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -496,11 +582,16 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -513,34 +604,116 @@ public class MainActivity extends BridgeActivity {
     private static final String KEY_IS_DARK = "is_dark";
     private int lastTopDp = 0;
     private int lastBottomDp = 0;
+    private ImageView splashOverlay;
+    private boolean splashDismissed = false;
+    private final Handler splashHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Set runtime theme before super.onCreate so post-splash background matches immediately
         super.onCreate(savedInstanceState);
-        createAdzanNotificationChannels();
-        applySystemBars(getSavedDarkMode());
-        setupWindowInsetsBridge();
-        if (bridge != null && bridge.getWebView() != null) {
-            WebView webView = bridge.getWebView();
-            webView.addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
-            webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 350);
-            webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 1200);
+        try {
+            createAdzanNotificationChannels();
+        } catch (Exception ignored) {}
+
+        try {
+            // Keep bars transparent edge-to-edge; light icons during dark emerald splash
+            applySystemBars(true);
+            attachFullscreenSplashOverlay();
+            setupWindowInsetsBridge();
+        } catch (Exception ignored) {}
+
+        try {
+            if (bridge != null && bridge.getWebView() != null) {
+                WebView webView = bridge.getWebView();
+                webView.addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
+                webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 350);
+                webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 1200);
+            }
+        } catch (Exception ignored) {}
+
+        // Hard failsafe: ALWAYS dismiss splash within 1.5s so app can never hang on launch
+        splashHandler.postDelayed(this::dismissSplashOverlay, 1500);
+    }
+
+    private void attachFullscreenSplashOverlay() {
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null) return;
+        int splashRes = getResources().getIdentifier("splash", "drawable", getPackageName());
+        if (splashRes == 0) return;
+
+        splashOverlay = new ImageView(this);
+        splashOverlay.setBackgroundColor(Color.parseColor("#071718"));
+        splashOverlay.setImageResource(splashRes);
+        splashOverlay.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        splashOverlay.setClickable(false);
+        splashOverlay.setFocusable(false);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        );
+        content.addView(splashOverlay, lp);
+    }
+
+    private void dismissSplashOverlay() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        splashHandler.removeCallbacksAndMessages(null);
+
+        try {
+            applySystemBars(getSavedDarkMode());
+            pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+        } catch (Exception ignored) {}
+
+        final ImageView overlay = splashOverlay;
+        splashOverlay = null;
+        if (overlay == null) return;
+
+        try {
+            overlay.animate()
+                .alpha(0f)
+                .setDuration(280)
+                .setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        removeOverlayView(overlay);
+                    }
+
+                    @Override
+                    public void onAnimationCancel(Animator animation) {
+                        removeOverlayView(overlay);
+                    }
+                })
+                .start();
+        } catch (Exception ignored) {
+            removeOverlayView(overlay);
         }
+    }
+
+    private void removeOverlayView(ImageView overlay) {
+        try {
+            ViewGroup parent = (ViewGroup) overlay.getParent();
+            if (parent != null) {
+                parent.removeView(overlay);
+            }
+        } catch (Exception ignored) {}
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        applySystemBars(getSavedDarkMode());
-        pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+        if (splashDismissed) {
+            try {
+                applySystemBars(getSavedDarkMode());
+                pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+            } catch (Exception ignored) {}
+        }
     }
 
     @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            applySystemBars(getSavedDarkMode());
-        }
+    public void onDestroy() {
+        splashHandler.removeCallbacksAndMessages(null);
+        super.onDestroy();
     }
 
     private boolean getSavedDarkMode() {
@@ -567,27 +740,26 @@ public class MainActivity extends BridgeActivity {
             window.setNavigationBarContrastEnforced(false);
         }
 
-        // Transparent bars so the app's own full-screen background seamlessly fills behind them
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
 
         WindowInsetsControllerCompat controller =
             WindowCompat.getInsetsController(window, window.getDecorView());
         if (controller != null) {
-            // Light mode -> dark icons; Dark mode -> white icons
             controller.setAppearanceLightStatusBars(!isDark);
             controller.setAppearanceLightNavigationBars(!isDark);
         }
     }
 
     private void setupWindowInsetsBridge() {
-        View decor = getWindow() != null ? getWindow().getDecorView() : null;
-        if (decor == null) return;
+        // Attach to android.R.id.content (NEVER DecorView!) so AndroidX SplashScreen is never disrupted
+        View content = findViewById(android.R.id.content);
+        if (content == null) return;
         float density = getResources().getDisplayMetrics().density;
         if (density <= 0f) density = 1f;
         final float scale = density;
 
-        ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             Insets bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
@@ -598,7 +770,6 @@ public class MainActivity extends BridgeActivity {
             pushSafeAreaInsetsToWeb(topDp, bottomDp);
             return insets;
         });
-        ViewCompat.requestApplyInsets(decor);
     }
 
     private void pushSafeAreaInsetsToWeb(int topDp, int bottomDp) {
@@ -626,10 +797,17 @@ public class MainActivity extends BridgeActivity {
         public void setSystemBarsTheme(boolean isDark) {
             SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             prefs.edit().putBoolean(KEY_IS_DARK, isDark).apply();
-            runOnUiThread(() -> {
-                applySystemBars(isDark);
-                pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
-            });
+            if (splashDismissed) {
+                runOnUiThread(() -> {
+                    applySystemBars(isDark);
+                    pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+                });
+            }
+        }
+
+        @JavascriptInterface
+        public void hideSplash() {
+            runOnUiThread(MainActivity.this::dismissSplashOverlay);
         }
     }
 
@@ -666,7 +844,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, updatedJava, 'utf8');
-  console.log('MainActivity.java dikonfigurasi: edge-to-edge themed status/nav bar, safe-area insets, silent channels v2 & AdzanJsBridge.');
+  console.log('MainActivity.java dikonfigurasi: fullscreen splash anti-stuck (failsafe 1.5s), edge-to-edge themed bars, content insets, silent channels v2.');
 }
 
 // 8. Patch AndroidManifest.xml with permissions, AdzanPlaybackService & AdzanStopReceiver
