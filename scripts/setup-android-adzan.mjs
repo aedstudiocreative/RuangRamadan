@@ -36,8 +36,21 @@ if (fs.existsSync(iconSrc)) {
 }
 
 if (fs.existsSync(splashSrc)) {
+  // Remove any stale/conflicting splash.* files from all drawable* directories (especially *-night-*)
+  for (const entry of fs.readdirSync(resDir, {withFileTypes: true})) {
+    if (entry.isDirectory() && entry.name.startsWith('drawable')) {
+      const fullDir = path.join(resDir, entry.name);
+      for (const file of fs.readdirSync(fullDir)) {
+        if (/^splash\.(png|jpg|jpeg|webp|xml)$/i.test(file)) {
+          fs.rmSync(path.join(fullDir, file), {force: true});
+        }
+      }
+    }
+  }
+
   const drawableDirs = [
     'drawable',
+    'drawable-nodpi',
     'drawable-port-mdpi',
     'drawable-port-hdpi',
     'drawable-port-xhdpi',
@@ -172,11 +185,7 @@ fs.writeFileSync(
 );
 
 // Android 12+ (API 31-36) full-screen emerald splash theme matching splash.png (#071718)
-const valuesV31Dir = path.join(resDir, 'values-v31');
-ensureDir(valuesV31Dir);
-fs.writeFileSync(
-  path.join(valuesV31Dir, 'styles.xml'),
-  `<?xml version="1.0" encoding="utf-8"?>
+const v31StylesXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
@@ -196,7 +205,7 @@ fs.writeFileSync(
         <item name="android:windowSplashScreenBackground">#071718</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#071718</item>
-        <item name="android:windowSplashScreenAnimationDuration">250</item>
+        <item name="android:windowSplashScreenAnimationDuration">200</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:enforceStatusBarContrast">false</item>
@@ -204,6 +213,37 @@ fs.writeFileSync(
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowBackground">#071718</item>
+    </style>
+</resources>
+`;
+for (const dirName of ['values-v31', 'values-night-v31']) {
+  const dir = path.join(resDir, dirName);
+  ensureDir(dir);
+  fs.writeFileSync(path.join(dir, 'styles.xml'), v31StylesXml, 'utf8');
+}
+
+// Ensure values-night & values-night-v29 also use the emerald full-screen splash (never dark grey #141414)
+const valuesNightDir = path.join(resDir, 'values-night');
+ensureDir(valuesNightDir);
+fs.writeFileSync(
+  path.join(valuesNightDir, 'styles.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#071718</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@drawable/splash</item>
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 </resources>
 `,

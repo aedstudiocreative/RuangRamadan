@@ -86,10 +86,6 @@ jobs:
           "$SDKMANAGER" "platform-tools" "$PLATFORM_PKG" "$BUILD_TOOL"
           ls -la "$ANDROID_HOME/platforms/" "$ANDROID_HOME/build-tools/"
 
-      - name: Generate adaptive icons & splash assets (optional)
-        continue-on-error: true
-        run: npx --yes @capacitor/assets generate --android --iconBackgroundColor '#071718' --splashBackgroundColor '#071718'
-
       - name: Download full Adzan audio into Android raw resources
         run: |
           mkdir -p android/app/src/main/res/raw
