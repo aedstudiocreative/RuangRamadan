@@ -14,8 +14,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Ramadan" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -32,6 +32,9 @@
           root.classList.toggle('dark', theme === 'dark');
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute('content', theme === 'light' ? '#f2faf6' : '#071718');
+          root.style.setProperty('--bg-ramadan-day', 'url("%BASE_URL%assets/ramadan-day.svg")');
+          root.style.setProperty('--bg-ramadan-night', 'url("%BASE_URL%assets/ramadan-night.svg")');
+          root.style.setProperty('--bg-islamic-pattern', 'url("%BASE_URL%assets/islamic-pattern.svg")');
         } catch (e) {}
       })();
     </script>

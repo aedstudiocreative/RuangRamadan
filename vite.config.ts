@@ -6,7 +6,11 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const rawBase = process.env.VITE_BASE_PATH || '/';
+  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -14,7 +18,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Ruang Ramadan — Jadwal & Ibadah',
           short_name: 'Ramadan',
           description: 'Jadwal sholat & imsakiyah akurat berbasis lokasi, hitung mundur berbuka puasa, notifikasi adzan, Doa, Al-Qur\'an, Murotal 30 juz, Kompas Kiblat, dan widget real-time.',
@@ -22,24 +26,24 @@ export default defineConfig(() => {
           background_color: '#ffffff',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           lang: 'id',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -49,31 +53,31 @@ export default defineConfig(() => {
             {
               name: 'Jadwal Imsakiyah',
               short_name: 'Jadwal',
-              url: '/#jadwal',
+              url: `${base}#jadwal`,
               description: 'Lihat jadwal sholat & imsakiyah hari ini',
             },
             {
               name: 'Widget Real-Time',
               short_name: 'Widget',
-              url: '/#widget',
+              url: `${base}#widget`,
               description: 'Buka widget hitung mundur berbuka & sholat',
             },
             {
               name: 'Baca Al-Qur\'an',
               short_name: 'Qur\'an',
-              url: '/#quran',
+              url: `${base}#quran`,
               description: 'Buka 114 surah Al-Qur\'an & terjemahan',
             },
             {
               name: 'Do\'a & Dzikir',
               short_name: 'Do\'a',
-              url: '/#doa',
+              url: `${base}#doa`,
               description: 'Baca doa harian, dzikir, dan Asmaul Husna',
             },
           ],
         },
         workbox: {
-          importScripts: ['/sw-adzan-handler.js'],
+          importScripts: [`${base}sw-adzan-handler.js`],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
           runtimeCaching: [
             {

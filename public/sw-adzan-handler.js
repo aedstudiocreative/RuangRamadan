@@ -16,7 +16,7 @@ self.addEventListener('notificationclick', function (event) {
           return clients[0].focus();
         }
         if (!stopped && action !== 'stop-adzan' && self.clients.openWindow) {
-          return self.clients.openWindow('/');
+          return self.clients.openWindow((self.registration && self.registration.scope) || './');
         }
       })
     );

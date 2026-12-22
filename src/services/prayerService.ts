@@ -62,7 +62,7 @@ function withPinnedMalangbong(list: PrayerCity[]): PrayerCity[] {
 export async function loadCities(): Promise<PrayerCity[]> {
   if (cachedCities) return cachedCities;
   try {
-    const res = await fetch('/data/prayer-cities.json');
+    const res = await fetch(`${import.meta.env.BASE_URL}data/prayer-cities.json`);
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data?.cities) && data.cities.length > 0) {

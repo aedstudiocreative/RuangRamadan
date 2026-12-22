@@ -585,8 +585,8 @@ export async function dispatchPrayerNotification(
           if (reg && reg.showNotification) {
             await reg.showNotification(title, {
               body,
-              icon: '/pwa-192x192.png',
-              badge: '/pwa-192x192.png',
+              icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+              badge: `${import.meta.env.BASE_URL}pwa-192x192.png`,
               tag: `ramadan-${prayer}-${leadMinutes}`,
               renotify: true,
               requireInteraction: true,
@@ -598,7 +598,7 @@ export async function dispatchPrayerNotification(
         }
         const n = new Notification(title, {
           body,
-          icon: '/pwa-192x192.png',
+          icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
           tag: `ramadan-${prayer}-${leadMinutes}`,
           requireInteraction: true,
         });

@@ -26,7 +26,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.07]"
           style={{
-            backgroundImage: 'url("/assets/islamic-pattern.svg")',
+            backgroundImage: `url("${import.meta.env.BASE_URL}assets/islamic-pattern.svg")`,
             backgroundSize: '84px 84px',
           }}
           aria-hidden="true"

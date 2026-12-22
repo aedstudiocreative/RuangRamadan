@@ -25,7 +25,7 @@ export function ExitConfirmDialog({open, onCancel, onConfirmExit}: ExitConfirmDi
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.06]"
           style={{
-            backgroundImage: 'url("/assets/islamic-pattern.svg")',
+            backgroundImage: `url("${import.meta.env.BASE_URL}assets/islamic-pattern.svg")`,
             backgroundSize: '84px 84px',
           }}
           aria-hidden="true"

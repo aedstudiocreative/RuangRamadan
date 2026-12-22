@@ -13,7 +13,7 @@ export async function fetchLocalDoaCatalog(
 ): Promise<DoaItem[]> {
   const key = `local-doa-${type}`;
   if (cache.has(key)) return cache.get(key);
-  const res = await fetch(`/data/${type}.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}data/${type}.json`);
   if (!res.ok) throw new Error('Gagal memuat katalog lokal.');
   const json = await res.json();
   const items: DoaItem[] = Array.isArray(json?.items) ? json.items : [];
@@ -47,7 +47,7 @@ export async function fetchRemoteDoaCatalog(): Promise<DoaItem[]> {
   } catch {
     // Fallback to bundled offline copy below
   }
-  const fallbackRes = await fetch('/data/equran-doa.json');
+  const fallbackRes = await fetch(`${import.meta.env.BASE_URL}data/equran-doa.json`);
   if (!fallbackRes.ok) throw new Error('Gagal memuat katalog Doa EQuran.id.');
   const fallbackJson = await fallbackRes.json();
   const fallbackItems: DoaItem[] = Array.isArray(fallbackJson?.items) ? fallbackJson.items : [];
@@ -58,7 +58,7 @@ export async function fetchRemoteDoaCatalog(): Promise<DoaItem[]> {
 export async function fetchMutiaraIslami(): Promise<RotatingQuoteItem[]> {
   const key = 'mutiara-islami';
   if (cache.has(key)) return cache.get(key);
-  const res = await fetch('/data/mutiara-islami.json');
+  const res = await fetch(`${import.meta.env.BASE_URL}data/mutiara-islami.json`);
   if (!res.ok) throw new Error('Gagal memuat katalog mutiara Islami.');
   const json = await res.json();
   const items: RotatingQuoteItem[] = Array.isArray(json?.items) ? json.items : [];
@@ -69,7 +69,7 @@ export async function fetchMutiaraIslami(): Promise<RotatingQuoteItem[]> {
 export async function fetchAyatPilihan(): Promise<RotatingQuoteItem[]> {
   const key = 'ayat-pilihan';
   if (cache.has(key)) return cache.get(key);
-  const res = await fetch('/data/ayat-pilihan.json');
+  const res = await fetch(`${import.meta.env.BASE_URL}data/ayat-pilihan.json`);
   if (!res.ok) throw new Error('Gagal memuat ayat pilihan Al-Qur’an.');
   const json = await res.json();
   const items: RotatingQuoteItem[] = Array.isArray(json?.items) ? json.items : [];
@@ -80,7 +80,7 @@ export async function fetchAyatPilihan(): Promise<RotatingQuoteItem[]> {
 export async function fetchQuranIndex(): Promise<QuranIndexData> {
   const key = 'quran-index';
   if (cache.has(key)) return cache.get(key);
-  const res = await fetch('/data/quran-index.json');
+  const res = await fetch(`${import.meta.env.BASE_URL}data/quran-index.json`);
   if (!res.ok) throw new Error('Gagal memuat indeks Al-Qur’an 30 juz.');
   const data = (await res.json()) as QuranIndexData;
   cache.set(key, data);

@@ -62,6 +62,17 @@ Build produksi (Web + PWA):
 npm run build
 ```
 
+## Deploy Otomatis ke GitHub Pages
+
+Proyek ini sudah dilengkapi workflow `.github/workflows/deploy-pages.yml` yang otomatis mem-build dan men-deploy aplikasi web (**PWA**) ke GitHub Pages setiap kali Anda melakukan push ke branch `main`.
+
+1. Buka repositori GitHub → **Settings → Pages**.
+2. Pada bagian **Build and deployment → Source**, pilih **GitHub Actions**.
+3. Lakukan push ke branch `main` (atau jalankan manual dari tab **Actions → Deploy ke GitHub Pages → Run workflow**).
+4. Setelah selesai, aplikasi otomatis aktif di `https://<username>.github.io/<nama-repo>/` (misalnya `https://aedstudiocreative.github.io/RuangRamadan/`).
+
+> Path aset, data JSON, ikon, CSS background, dan Service Worker otomatis mengikuti base path GitHub Pages (`VITE_BASE_PATH`), sementara build untuk **Vercel**, **AI Studio**, dan **APK Android** tetap menggunakan root path `/`.
+
 ## Build APK Android via GitHub Actions
 
 Proyek ini sudah dilengkapi workflow otomatis `.github/workflows/build-apk.yml`, skrip `scripts/setup-android-adzan.mjs` (mengonfigurasi `AdzanPlaybackService`, `AdzanStopReceiver`, channel hening `v2`, patch Capacitor 9 Kotlin plugin, status/navigation bar edge-to-edge, ikon & splash screen), serta aset `resources/`.

@@ -168,7 +168,7 @@ html[data-theme="dark"] {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background-image: url("/assets/ramadan-day.svg");
+  background-image: var(--bg-ramadan-day, url("/assets/ramadan-day.svg"));
   background-repeat: no-repeat;
   background-position: center bottom;
   background-size: cover;
@@ -178,7 +178,7 @@ html[data-theme="dark"] {
 
 html.dark .ramadan-atmosphere::before,
 html[data-theme="dark"] .ramadan-atmosphere::before {
-  background-image: url("/assets/ramadan-night.svg");
+  background-image: var(--bg-ramadan-night, url("/assets/ramadan-night.svg"));
   background-position: center bottom;
   background-size: cover;
   opacity: 0.82;
@@ -188,7 +188,7 @@ html[data-theme="dark"] .ramadan-atmosphere::before {
   position: fixed;
   inset: 0;
   z-index: 1;
-  background-image: url("/assets/islamic-pattern.svg");
+  background-image: var(--bg-islamic-pattern, url("/assets/islamic-pattern.svg"));
   background-size: 88px 88px;
   opacity: 0.22;
 }
