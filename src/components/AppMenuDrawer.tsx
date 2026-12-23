@@ -76,7 +76,7 @@ const CONTACT_ITEMS = [
   {
     id: 'email',
     label: 'Email',
-    value: 'aedstudiocreative@gmail.com',
+    value: '',
     href: 'mailto:aedstudiocreative@gmail.com',
     external: false,
     Icon: Mail,
@@ -84,7 +84,7 @@ const CONTACT_ITEMS = [
   {
     id: 'facebook',
     label: 'Facebook',
-    value: 'facebook.com/aedkacrut',
+    value: '',
     href: 'https://facebook.com/aedkacrut',
     external: true,
     Icon: FacebookIcon,
@@ -92,7 +92,7 @@ const CONTACT_ITEMS = [
   {
     id: 'x',
     label: 'Twitter / X',
-    value: '@AedKacrut',
+    value: '',
     href: 'https://x.com/AedKacrut',
     external: true,
     Icon: XTwitterIcon,
@@ -100,7 +100,7 @@ const CONTACT_ITEMS = [
   {
     id: 'telegram',
     label: 'Telegram',
-    value: 't.me/aedkacrut',
+    value: '',
     href: 'https://t.me/aedkacrut',
     external: true,
     Icon: TelegramIcon,
