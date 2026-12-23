@@ -63,6 +63,7 @@ import {QiblaDialog} from './components/QiblaDialog';
 import {AboutDialog} from './components/AboutDialog';
 import {AppMenuDrawer, InfoPageType} from './components/AppMenuDrawer';
 import {InfoPageDialog} from './components/InfoPageDialog';
+import {NotificationSettingsDialog} from './components/NotificationSettingsDialog';
 import {DedicationDialog} from './components/DedicationDialog';
 import {ExitConfirmDialog} from './components/ExitConfirmDialog';
 
@@ -87,6 +88,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>(readInitialTab);
   const [qiblaOpen, setQiblaOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifDialogOpen, setNotifDialogOpen] = useState(false);
   const [infoPage, setInfoPage] = useState<InfoPageType | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dedicationOpen, setDedicationOpen] = useState(() => readInitialTab() === 'beranda');
@@ -133,6 +135,7 @@ export default function App() {
     activeTab,
     qiblaOpen,
     menuOpen,
+    notifDialogOpen,
     infoPage,
     aboutOpen,
     dedicationOpen,
@@ -145,6 +148,7 @@ export default function App() {
       activeTab,
       qiblaOpen,
       menuOpen,
+      notifDialogOpen,
       infoPage,
       aboutOpen,
       dedicationOpen,
@@ -152,7 +156,7 @@ export default function App() {
       exitConfirmOpen,
       miniWidgetOpen,
     };
-  }, [activeTab, qiblaOpen, menuOpen, infoPage, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
+  }, [activeTab, qiblaOpen, menuOpen, notifDialogOpen, infoPage, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
 
   // Android hardware / gesture back button handler
   useEffect(() => {
@@ -166,6 +170,10 @@ export default function App() {
       }
       if (s.menuOpen) {
         setMenuOpen(false);
+        return;
+      }
+      if (s.notifDialogOpen) {
+        setNotifDialogOpen(false);
         return;
       }
       if (s.infoPage) {
@@ -216,6 +224,7 @@ export default function App() {
       if (e.key !== 'Escape') return;
       if (exitConfirmOpen) setExitConfirmOpen(false);
       else if (menuOpen) setMenuOpen(false);
+      else if (notifDialogOpen) setNotifDialogOpen(false);
       else if (infoPage) setInfoPage(null);
       else if (aboutOpen) setAboutOpen(false);
       else if (qiblaOpen) setQiblaOpen(false);
@@ -224,7 +233,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [exitConfirmOpen, menuOpen, infoPage, aboutOpen, qiblaOpen, dedicationOpen, iosGuideOpen]);
+  }, [exitConfirmOpen, menuOpen, notifDialogOpen, infoPage, aboutOpen, qiblaOpen, dedicationOpen, iosGuideOpen]);
 
   const [habits, setHabits] = useState<HabitItem[]>(() => {
     try {
@@ -636,19 +645,9 @@ export default function App() {
                 error={scheduleError}
                 gpsLoading={gpsLoading}
                 tzLabel={calendarInfo.tzLabel}
-                notifSettings={notifSettings}
-                notifPermission={notifPermission}
-                adzanPlaying={adzanPlaying}
-                nativeAlarmCount={nativeAlarmCount}
-                isNativeAndroid={isNativeAndroid}
                 onDetectGPS={handleDetectGPS}
                 onSelectCity={handleSelectCity}
                 onRefresh={() => refreshSchedule(location)}
-                onUpdateNotifSettings={handleUpdateNotifSettings}
-                onRequestNotifPermission={handleRequestNotifPermission}
-                onTestSound={handleTestSound}
-                onStopSound={handleStopSound}
-                onTestNotification={handleTestNotification}
               />
             )}
 
@@ -701,8 +700,25 @@ export default function App() {
       <AppMenuDrawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
+        notifEnabled={notifSettings.enabled}
+        activeNotifCount={Object.values(notifSettings.prayers).filter(Boolean).length}
+        onOpenNotifSettings={() => setNotifDialogOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenInfoPage={(page) => setInfoPage(page)}
+      />
+      <NotificationSettingsDialog
+        open={notifDialogOpen}
+        onClose={() => setNotifDialogOpen(false)}
+        notifSettings={notifSettings}
+        notifPermission={notifPermission}
+        adzanPlaying={adzanPlaying}
+        nativeAlarmCount={nativeAlarmCount}
+        isNativeAndroid={isNativeAndroid}
+        onUpdateNotifSettings={handleUpdateNotifSettings}
+        onRequestNotifPermission={handleRequestNotifPermission}
+        onTestSound={handleTestSound}
+        onStopSound={handleStopSound}
+        onTestNotification={handleTestNotification}
       />
       <InfoPageDialog page={infoPage} onClose={() => setInfoPage(null)} />
       <AboutDialog

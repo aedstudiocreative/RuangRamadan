@@ -1,4 +1,6 @@
 import {
+  Bell,
+  BellOff,
   BookOpen,
   ChevronRight,
   ExternalLink,
@@ -14,6 +16,9 @@ export type InfoPageType = 'guide' | 'terms' | 'privacy';
 interface AppMenuDrawerProps {
   open: boolean;
   onClose: () => void;
+  notifEnabled: boolean;
+  activeNotifCount: number;
+  onOpenNotifSettings: () => void;
   onOpenAbout: () => void;
   onOpenInfoPage: (page: InfoPageType) => void;
 }
@@ -72,99 +77,77 @@ function TelegramIcon({className = 'w-4 h-4'}: {className?: string}) {
   );
 }
 
-const CONTACT_ITEMS = [
-  {
-    id: 'email',
-    label: 'Email',
-    value: '',
-    href: 'mailto:aedstudiocreative@gmail.com',
-    external: false,
-    Icon: Mail,
-  },
+const SOCIAL_ITEMS = [
   {
     id: 'facebook',
     label: 'Facebook',
-    value: '',
     href: 'https://facebook.com/aedkacrut',
-    external: true,
     Icon: FacebookIcon,
   },
   {
     id: 'x',
-    label: 'Twitter / X',
-    value: '',
+    label: 'X / Twitter',
     href: 'https://x.com/AedKacrut',
-    external: true,
     Icon: XTwitterIcon,
   },
   {
     id: 'telegram',
     label: 'Telegram',
-    value: '',
     href: 'https://t.me/aedkacrut',
-    external: true,
     Icon: TelegramIcon,
   },
 ];
 
+interface MenuRowProps {
+  label: string;
+  desc: string;
+  Icon: typeof Info;
+  badge?: string;
+  onClick: () => void;
+}
+
+function MenuRow({label, desc, Icon, badge, onClick}: MenuRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-elevated)] text-left transition-colors"
+    >
+      <span className="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--active-bg)] text-[var(--mint)] grid place-items-center shrink-0">
+        <Icon className="w-[17px] h-[17px]" strokeWidth={1.9} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-[13.5px] font-bold text-[var(--text)] leading-snug truncate">
+            {label}
+          </span>
+          {badge && (
+            <span className="text-[10px] font-bold text-[var(--mint)] bg-[var(--active-bg)] px-1.5 py-0.5 rounded-md border border-[var(--line)] shrink-0">
+              {badge}
+            </span>
+          )}
+        </span>
+        <span className="block text-[11px] font-semibold text-[var(--muted)] leading-snug mt-0.5 truncate">
+          {desc}
+        </span>
+      </span>
+      <ChevronRight className="w-4 h-4 text-[var(--muted)] shrink-0" />
+    </button>
+  );
+}
+
 export function AppMenuDrawer({
   open,
   onClose,
+  notifEnabled,
+  activeNotifCount,
+  onOpenNotifSettings,
   onOpenAbout,
   onOpenInfoPage,
 }: AppMenuDrawerProps) {
   if (!open) return null;
 
   const year = new Date().getFullYear();
-
-  const menuItems: Array<{
-    id: string;
-    label: string;
-    desc: string;
-    Icon: typeof Info;
-    onClick: () => void;
-  }> = [
-    {
-      id: 'about',
-      label: 'Tentang Aplikasi',
-      desc: 'Informasi fitur, sumber data & dedikasi',
-      Icon: Info,
-      onClick: () => {
-        onClose();
-        onOpenAbout();
-      },
-    },
-    {
-      id: 'guide',
-      label: 'Cara Penggunaan',
-      desc: 'Panduan singkat jadwal, adzan, Al-Qur’an & murotal',
-      Icon: BookOpen,
-      onClick: () => {
-        onClose();
-        onOpenInfoPage('guide');
-      },
-    },
-    {
-      id: 'terms',
-      label: 'Syarat & Ketentuan',
-      desc: 'Ketentuan penggunaan layanan & atribusi data',
-      Icon: FileText,
-      onClick: () => {
-        onClose();
-        onOpenInfoPage('terms');
-      },
-    },
-    {
-      id: 'privacy',
-      label: 'Kebijakan & Privasi',
-      desc: 'Pengelolaan lokasi, izin perangkat & data lokal',
-      Icon: ShieldCheck,
-      onClick: () => {
-        onClose();
-        onOpenInfoPage('privacy');
-      },
-    },
-  ];
 
   return (
     <div
@@ -176,7 +159,7 @@ export function AppMenuDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="relative w-full max-w-[340px] h-full border-l border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] shadow-2xl flex flex-col overflow-hidden">
+      <aside className="relative w-full max-w-[344px] h-full border-l border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--text)] shadow-2xl flex flex-col overflow-hidden">
         <div
           className="absolute inset-0 pointer-events-none opacity-[0.06]"
           style={{
@@ -196,7 +179,7 @@ export function AppMenuDrawer({
         <div className="relative z-10 flex flex-col h-full pt-safe pb-safe">
           {/* Header */}
           <div className="px-5 pt-5 pb-4 border-b border-[var(--line)]">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gold)]">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--gold)]">
               Menu
             </p>
             <h2 className="mt-1 font-brand text-[24px] font-bold text-[var(--text)] flex items-center gap-2 leading-tight">
@@ -210,63 +193,134 @@ export function AppMenuDrawer({
             </h2>
           </div>
 
-          {/* Scrollable content */}
+          {/* Scrollable grouped sections */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-            {/* Informasi & Panduan */}
-            <nav aria-label="Informasi aplikasi" className="space-y-2">
-              {menuItems.map(({id, label, desc, Icon, onClick}) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={onClick}
-                  className="w-full flex items-center gap-3 p-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] hover:border-[var(--line-strong)] hover:bg-[var(--bg-elevated)] text-left transition-colors"
-                >
-                  <span className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--active-bg)] text-[var(--mint)] grid place-items-center shrink-0">
-                    <Icon className="w-[18px] h-[18px]" strokeWidth={1.9} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[13.5px] font-bold text-[var(--text)] leading-snug">
-                      {label}
-                    </span>
-                    <span className="block text-[11.5px] font-semibold text-[var(--muted)] leading-snug mt-0.5">
-                      {desc}
-                    </span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-[var(--muted)] shrink-0" />
-                </button>
-              ))}
-            </nav>
+            {/* 1. Pengaturan */}
+            <section aria-labelledby="menu-settings-heading" className="space-y-2">
+              <h3
+                id="menu-settings-heading"
+                className="px-1 text-[11px] font-bold uppercase tracking-wide text-[var(--gold)]"
+              >
+                Pengaturan
+              </h3>
+              <MenuRow
+                label="Pengaturan Notifikasi"
+                desc={
+                  notifEnabled
+                    ? `Adzan & pengingat · ${activeNotifCount} waktu sholat aktif`
+                    : 'Nonaktif · ketuk untuk mengatur adzan'
+                }
+                badge={notifEnabled ? 'Aktif' : undefined}
+                Icon={notifEnabled ? Bell : BellOff}
+                onClick={() => {
+                  onClose();
+                  onOpenNotifSettings();
+                }}
+              />
+            </section>
 
-            {/* Info Kontak */}
-            <section aria-labelledby="menu-contact-heading" className="space-y-2.5">
+            {/* 2. Panduan & Informasi */}
+            <section aria-labelledby="menu-info-heading" className="space-y-2">
+              <h3
+                id="menu-info-heading"
+                className="px-1 text-[11px] font-bold uppercase tracking-wide text-[var(--gold)]"
+              >
+                Panduan &amp; Informasi
+              </h3>
+              <div className="space-y-2">
+                <MenuRow
+                  label="Cara Penggunaan"
+                  desc="Panduan singkat seluruh fitur aplikasi"
+                  Icon={BookOpen}
+                  onClick={() => {
+                    onClose();
+                    onOpenInfoPage('guide');
+                  }}
+                />
+                <MenuRow
+                  label="Tentang Aplikasi"
+                  desc="Sumber data, fitur & dedikasi"
+                  Icon={Info}
+                  onClick={() => {
+                    onClose();
+                    onOpenAbout();
+                  }}
+                />
+              </div>
+            </section>
+
+            {/* 3. Legal */}
+            <section aria-labelledby="menu-legal-heading" className="space-y-2">
+              <h3
+                id="menu-legal-heading"
+                className="px-1 text-[11px] font-bold uppercase tracking-wide text-[var(--gold)]"
+              >
+                Legal
+              </h3>
+              <div className="space-y-2">
+                <MenuRow
+                  label="Syarat & Ketentuan"
+                  desc="Ketentuan penggunaan & atribusi sumber"
+                  Icon={FileText}
+                  onClick={() => {
+                    onClose();
+                    onOpenInfoPage('terms');
+                  }}
+                />
+                <MenuRow
+                  label="Kebijakan & Privasi"
+                  desc="Pengelolaan lokasi, izin & data lokal"
+                  Icon={ShieldCheck}
+                  onClick={() => {
+                    onClose();
+                    onOpenInfoPage('privacy');
+                  }}
+                />
+              </div>
+            </section>
+
+            {/* 4. Info Kontak */}
+            <section aria-labelledby="menu-contact-heading" className="space-y-2">
               <h3
                 id="menu-contact-heading"
-                className="px-1 text-[11.5px] font-bold uppercase tracking-wide text-[var(--gold)]"
+                className="px-1 text-[11px] font-bold uppercase tracking-wide text-[var(--gold)]"
               >
                 Info Kontak
               </h3>
 
-              <div className="space-y-2">
-                {CONTACT_ITEMS.map(({id, label, value, href, external, Icon}) => (
+              <a
+                href="mailto:aedstudiocreative@gmail.com"
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] hover:border-[var(--line-strong)] transition-colors"
+              >
+                <span className="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--gold-soft)] text-[var(--gold)] grid place-items-center shrink-0">
+                  <Mail className="w-4 h-4" strokeWidth={1.9} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[12.5px] font-bold text-[var(--text)] leading-tight">
+                    Email
+                  </span>
+                  <span className="block text-[11.5px] font-semibold text-[var(--muted)] truncate mt-0.5">
+                    aedstudiocreative@gmail.com
+                  </span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" />
+              </a>
+
+              <div className="grid grid-cols-3 gap-2">
+                {SOCIAL_ITEMS.map(({id, label, href, Icon}) => (
                   <a
                     key={id}
                     href={href}
-                    target={external ? '_blank' : undefined}
-                    rel={external ? 'noopener noreferrer' : undefined}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] hover:border-[var(--line-strong)] transition-colors"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center justify-center gap-1.5 px-2 py-3 rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] hover:border-[var(--line-strong)] transition-colors text-center"
                   >
-                    <span className="w-9 h-9 rounded-xl border border-[var(--line)] bg-[var(--gold-soft)] text-[var(--gold)] grid place-items-center shrink-0">
+                    <span className="w-8 h-8 rounded-xl border border-[var(--line)] bg-[var(--gold-soft)] text-[var(--gold)] grid place-items-center">
                       <Icon className="w-4 h-4" />
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] font-bold text-[var(--text)] leading-tight">
-                        {label}
-                      </span>
-                      <span className="block text-[11.5px] font-semibold text-[var(--muted)] truncate mt-0.5">
-                        {value}
-                      </span>
+                    <span className="text-[11px] font-bold text-[var(--text)] leading-tight">
+                      {label}
                     </span>
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--muted)] shrink-0" />
                   </a>
                 ))}
               </div>
@@ -283,7 +337,7 @@ export function AppMenuDrawer({
               Tutup
             </button>
             <p className="text-center text-[11px] font-semibold text-[var(--muted)]">
-              @ {year} | Aed Studio Creative
+              Ruang Ramadan v2.0.0 · @ {year} | Aed Studio Creative
             </p>
           </div>
         </div>

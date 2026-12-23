@@ -116,6 +116,18 @@ export default defineConfig(() => {
                 cacheableResponse: {statuses: [0, 200]},
               },
             },
+            {
+              urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/fawazahmed0\/hadith-api.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'hadith-cdn-cache',
+                expiration: {
+                  maxEntries: 120,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {statuses: [0, 200]},
+              },
+            },
           ],
         },
         devOptions: {

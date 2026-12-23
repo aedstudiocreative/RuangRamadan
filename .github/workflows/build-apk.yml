@@ -5,6 +5,15 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Versi rilis APK (contoh: 2.0.0)'
+        required: false
+        default: '2.0.0'
+      version_code:
+        description: 'Android versionCode (integer naik tiap rilis, contoh: 2)'
+        required: false
+        default: '2'
 
 permissions:
   contents: write
@@ -21,6 +30,40 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
+      - name: Resolve APK version metadata
+        id: ver
+        run: |
+          PKG_VER=$(node -p "require('./package.json').version || '2.0.0'")
+          if [ -n "${{ github.event.inputs.version_name }}" ]; then
+            VER_NAME="${{ github.event.inputs.version_name }}"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VER_NAME="${GITHUB_REF#refs/tags/v}"
+          else
+            VER_NAME="$PKG_VER"
+          fi
+          VER_NAME="${VER_NAME#v}"
+
+          if [ -n "${{ github.event.inputs.version_code }}" ]; then
+            VER_CODE="${{ github.event.inputs.version_code }}"
+          else
+            # Derive monotonic integer from semver: e.g. 2.0.0 -> 2, 2.1.3 -> 20103? Keep safe >=2 using major.minor
+            IFS='.' read -r MAJ MIN PAT <<< "$VER_NAME"
+            MAJ=${MAJ:-2}
+            MIN=${MIN:-0}
+            PAT=${PAT:-0}
+            if [ "$MIN" = "0" ] && [ "$PAT" = "0" ]; then
+              VER_CODE="$MAJ"
+            else
+              VER_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
+            fi
+          fi
+
+          echo "version_name=$VER_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VER_CODE" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION_NAME=$VER_NAME" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=$VER_CODE" >> "$GITHUB_ENV"
+          echo "Building Ruang Ramadan APK v${VER_NAME} (versionCode=${VER_CODE})"
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -93,11 +136,17 @@ jobs:
           curl -fsSL "https://cdn.aladhan.com/audio/adhans/a1.mp3" -o android/app/src/main/res/raw/adzan_subuh.mp3
           ls -lh android/app/src/main/res/raw/
 
-      - name: Configure Android permissions, icons, splash & Adzan channels
+      - name: Configure Android permissions, version, icons, splash & Adzan channels
+        env:
+          APP_VERSION_NAME: ${{ steps.ver.outputs.version_name }}
+          APP_VERSION_CODE: ${{ steps.ver.outputs.version_code }}
         run: node scripts/setup-android-adzan.mjs
 
       - name: Sync Capacitor Android
         run: npx cap sync android
+
+      - name: Verify Android version in build.gradle
+        run: grep -E "versionCode|versionName|applicationId" android/app/build.gradle
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
@@ -107,13 +156,15 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Rename Debug APK output
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ruang-Ramadan-debug.apk
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Ruang-Ramadan-v${APP_VERSION_NAME}-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "Ruang-Ramadan-debug.apk"
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ruang-Ramadan-Debug-APK
-          path: Ruang-Ramadan-debug.apk
+          name: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-Debug-APK
+          path: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-debug.apk
           retention-days: 30
 
       - name: Check signing secrets availability
@@ -189,29 +240,30 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
-            --out ../Ruang-Ramadan-signed.apk \
+            --out "../Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" \
             ../Ruang-Ramadan-aligned.apk
           rm -f ../Ruang-Ramadan-aligned.apk
+          cp "../Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" ../Ruang-Ramadan-signed.apk
 
       - name: Verify APK signature (AED.RSA & certificate DN)
         if: steps.signing_check.outputs.enabled == 'true'
         run: |
           echo "=== META-INF Signature Entries ==="
-          unzip -l Ruang-Ramadan-signed.apk | grep -iE 'META-INF/.*\.(RSA|DSA|EC|SF|MF)$' || true
-          if ! unzip -l Ruang-Ramadan-signed.apk | grep -qi 'META-INF/AED\.RSA$'; then
-            echo "ERROR: META-INF/AED.RSA tidak ditemukan di dalam Ruang-Ramadan-signed.apk."
+          unzip -l "Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" | grep -iE 'META-INF/.*\.(RSA|DSA|EC|SF|MF)$' || true
+          if ! unzip -l "Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" | grep -qi 'META-INF/AED\.RSA$'; then
+            echo "ERROR: META-INF/AED.RSA tidak ditemukan di dalam Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk."
             echo "Pastikan GitHub Secret SIGNING_KEY_ALIAS bernilai AED."
             exit 1
           fi
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
           echo "=== Certificate Subject DN ==="
-          CERT_OUT=$("$APKSIGNER" verify --print-certs Ruang-Ramadan-signed.apk)
+          CERT_OUT=$("$APKSIGNER" verify --print-certs "Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk")
           echo "$CERT_OUT"
           if ! echo "$CERT_OUT" | grep -q 'CN=AED STUDIO CREATIVE'; then
             echo "ERROR: DN sertifikat tidak memuat CN=AED STUDIO CREATIVE."
             exit 1
           fi
-          echo "OK: Ruang-Ramadan-signed.apk terverifikasi menggunakan META-INF/AED.RSA."
+          echo "OK: Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk terverifikasi (v${APP_VERSION_NAME}, META-INF/AED.RSA)."
 
       - name: Cleanup temporary keystore file
         if: always()
@@ -221,17 +273,33 @@ jobs:
         if: steps.signing_check.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Ruang-Ramadan-Signed-APK
-          path: Ruang-Ramadan-signed.apk
+          name: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-Signed-Release-APK
+          path: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-release-signed.apk
           retention-days: 30
 
       - name: Publish Release on tag push
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "Ruang Ramadan v${{ steps.ver.outputs.version_name }}"
+          generate_release_notes: false
+          body: |
+            ## Ruang Ramadan v${{ steps.ver.outputs.version_name }} (APK Release)
+
+            ### Pembaruan Utama
+            - **Pustaka Hadits Sahih**: 36.313+ hadits Arab & Indonesia dari 7 kitab (*Shahih al-Bukhari, Shahih Muslim, Sunan Abu Dawud, Jami’ at-Tirmidzi, Sunan an-Nasa’i, Sunan Ibnu Majah*, & *Muwaththa’ Imam Malik*) dengan **396 judul bab berbahasa Indonesia**.
+            - **Kitab Kuning & Terjemahan Bahasa Indonesia**: 8.589 kitab klasik al-Maktaba al-Shamela v4 lengkap judul & terjemahan Bahasa Indonesia (isi halaman, daftar isi, ringkasan, dan catatan kaki).
+            - **Kategori Baru Ilmu Hikmah**: 667 kitab klasik syar’i dalam 5 sub-kategori (*Hikmah & Tasawuf, Do’a, Wirid & Dzikir, Tibbun Nabawi & Pengobatan, Ruqyah & Perlindungan,* & *Firasat, Ta’bir & Wasiat*).
+            - **Menu 3 Garis Terpadu**: Pengaturan Notifikasi, Cara Penggunaan, Tentang Aplikasi, Syarat & Ketentuan, Kebijakan & Privasi, dan Info Kontak.
+            - **Single Full-Screen Native Splash**: Transisi masuk aplikasi langsung dan bersih untuk mode Siang maupun Malam di Android 10–16.
+            - **Auto-Deploy GitHub Pages** & cache offline Hadits CDN.
+
+            ### Catatan Pemasangan Update
+            - Jika rilis sebelumnya ditandatangani dengan `SIGNING_KEYSTORE_BASE64` yang sama, update dapat dipasang langsung menimpa versi lama.
+            - Bila memakai keystore sementara, hapus aplikasi lama terlebih dahulu sebelum memasang APK v${{ steps.ver.outputs.version_name }}.
           fail_on_unmatched_files: false
           files: |
-            Ruang-Ramadan-debug.apk
-            Ruang-Ramadan-signed.apk
+            Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-debug.apk
+            Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-release-signed.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

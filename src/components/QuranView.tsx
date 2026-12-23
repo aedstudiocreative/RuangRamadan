@@ -2,8 +2,11 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowLeft,
   Bookmark,
+  BookOpen,
+  BookText,
   Check,
   Copy,
+  Library,
   Loader2,
   Pause,
   Play,
@@ -11,14 +14,19 @@ import {
 } from 'lucide-react';
 import {QuranBookmark, SurahDetail, SurahSummary} from '../types/ramadan';
 import {fetchSurahDetail, fetchSurahList} from '../services/ramadanApi';
+import {HadithView} from './HadithView';
+import {KitabKuningView} from './KitabKuningView';
 
 const BOOKMARK_KEY = 'ruang-ramadan-quran-bookmark-v1';
+
+type LibraryTab = 'quran' | 'hadits' | 'kitab';
 
 interface QuranViewProps {
   onToast: (msg: string) => void;
 }
 
 export function QuranView({onToast}: QuranViewProps) {
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>('quran');
   const [surahs, setSurahs] = useState<SurahSummary[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState('');
@@ -143,7 +151,15 @@ export function QuranView({onToast}: QuranViewProps) {
     );
   }, [surahs, query]);
 
-  if (loadingDetail) {
+  const switchLibraryTab = (tab: LibraryTab) => {
+    if (tab !== 'quran') {
+      audioRef.current?.pause();
+      setIsPlayingSurah(false);
+    }
+    setLibraryTab(tab);
+  };
+
+  if (libraryTab === 'quran' && loadingDetail) {
     return (
       <div className="py-16 flex flex-col items-center justify-center gap-3 text-[var(--muted)]">
         <Loader2 className="w-6 h-6 animate-spin text-[var(--mint)]" />
@@ -152,7 +168,7 @@ export function QuranView({onToast}: QuranViewProps) {
     );
   }
 
-  if (selectedSurah) {
+  if (libraryTab === 'quran' && selectedSurah) {
     const arabicClass =
       arabicSize === 'xl'
         ? 'text-[34px] sm:text-[38px]'
@@ -319,20 +335,87 @@ export function QuranView({onToast}: QuranViewProps) {
     );
   }
 
+  const headerMeta: Record<LibraryTab, {eyebrow: string; titleTop: string; titleBottom: string; desc: string}> = {
+    quran: {
+      eyebrow: 'Al-Qur’an 114 surah',
+      titleTop: 'Baca perlahan.',
+      titleBottom: 'Pahami maknanya.',
+      desc: 'Teks Arab, latin, terjemahan bahasa Indonesia, audio per surah, dan penanda bacaan tersimpan otomatis.',
+    },
+    hadits: {
+      eyebrow: 'Kumpulan Hadits Sahih',
+      titleTop: 'Sunnah Nabi.',
+      titleBottom: 'Pedoman hidup.',
+      desc: 'Ribuan hadits asli berbahasa Arab dan terjemahan Indonesia dari Shahihain (Bukhari & Muslim) serta 5 kitab hadits mu’tabar.',
+    },
+    kitab: {
+      eyebrow: 'Khazanah Kitab Kuning & Ilmu Hikmah',
+      titleTop: 'Warisan ulama.',
+      titleBottom: 'Tersusun rapi.',
+      desc: '8.589 kitab klasik lengkap teks Arab & terjemahan Bahasa Indonesia, termasuk kategori khusus Ilmu Hikmah, Tauhid, Fikih, Nahwu, Tafsir, Hadits, dan Sejarah.',
+    },
+  };
+  const h = headerMeta[libraryTab];
+
   return (
     <div className="space-y-6 view-enter">
       <div>
-        <p className="text-[12px] font-medium text-[var(--mint)]">Al-Qur’an 114 surah</p>
+        <p className="text-[12px] font-bold text-[var(--mint)]">{h.eyebrow}</p>
         <h1 className="mt-1 font-display text-[32px] sm:text-[40px] leading-[1.12] text-[var(--text)]">
-          Baca perlahan.
+          {h.titleTop}
           <br />
-          <em className="italic font-normal text-[var(--mint)]">Pahami maknanya.</em>
+          <em className="italic font-normal text-[var(--mint)]">{h.titleBottom}</em>
         </h1>
-        <p className="mt-2.5 text-[14px] text-[var(--muted)] max-w-xl">
-          Teks Arab, latin, terjemahan bahasa Indonesia, audio per surah, dan penanda bacaan tersimpan otomatis.
+        <p className="mt-2.5 text-[14px] font-semibold text-[var(--muted)] max-w-xl">
+          {h.desc}
         </p>
       </div>
 
+      {/* 3-tab library navigation */}
+      <div
+        className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)]"
+        role="tablist"
+        aria-label="Pustaka Islam"
+      >
+        {(
+          [
+            {id: 'quran', label: 'Al-Qur’an', sub: '114 Surah', Icon: BookOpen},
+            {id: 'hadits', label: 'Hadits Sahih', sub: '36.313+', Icon: BookText},
+            {id: 'kitab', label: 'Kitab Kuning', sub: '8.589', Icon: Library},
+          ] as const
+        ).map(({id, label, sub, Icon}) => {
+          const active = libraryTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => switchLibraryTab(id)}
+              className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-xl text-center transition-colors border ${
+                active
+                  ? 'bg-[var(--active-bg)] border-[var(--line-strong)] text-[var(--mint)]'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="leading-tight">
+                <span className="block text-[12px] sm:text-[13px] font-bold whitespace-nowrap">
+                  {label}
+                </span>
+                <span className="block text-[10px] font-semibold opacity-80">{sub}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {libraryTab === 'hadits' && <HadithView onToast={onToast} />}
+
+      {libraryTab === 'kitab' && <KitabKuningView onToast={onToast} />}
+
+      {libraryTab === 'quran' && (
+        <>
       {bookmark && (
         <button
           type="button"
@@ -402,6 +485,8 @@ export function QuranView({onToast}: QuranViewProps) {
             </button>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

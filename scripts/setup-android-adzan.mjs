@@ -120,22 +120,18 @@ if (fs.existsSync(stylesPath)) {
   }
 }
 
-const valuesV29Dir = path.join(resDir, 'values-v29');
-ensureDir(valuesV29Dir);
-fs.writeFileSync(
-  path.join(valuesV29Dir, 'styles.xml'),
-  `<?xml version="1.0" encoding="utf-8"?>
+const buildV29StylesXml = (isNight) => `<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">${isNight ? 'false' : 'true'}</item>
+        <item name="android:windowLightNavigationBar">${isNight ? 'false' : 'true'}</item>
         <item name="android:enforceStatusBarContrast">false</item>
         <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:windowBackground">#071718</item>
+        <item name="android:windowBackground">${isNight ? '#071718' : '#F2FAF6'}</item>
     </style>
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.DayNight.NoActionBar">
@@ -151,9 +147,15 @@ fs.writeFileSync(
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
-`,
-  'utf8'
-);
+`;
+for (const [dirName, isNight] of [
+  ['values-v29', false],
+  ['values-night-v29', true],
+]) {
+  const dir = path.join(resDir, dirName);
+  ensureDir(dir);
+  fs.writeFileSync(path.join(dir, 'styles.xml'), buildV29StylesXml(isNight), 'utf8');
+}
 
 // Create crisp transparent-background vector logo for Android 12+ system splash
 // (eliminates ugly square box on Samsung One UI / Android 12-16)
@@ -952,7 +954,38 @@ if (fs.existsSync(dismissPath)) {
   }
 }
 
-// 10. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
+// 10. Patch Android app versionCode & versionName in android/app/build.gradle
+const pkgJsonPath = path.join(root, 'package.json');
+let appVersionName = '2.0.0';
+if (fs.existsSync(pkgJsonPath)) {
+  try {
+    const pkgData = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+    if (pkgData?.version && pkgData.version !== '0.0.0') {
+      appVersionName = String(pkgData.version).trim();
+    }
+  } catch {
+    // fallback to 2.0.0
+  }
+}
+if (process.env.APP_VERSION_NAME && process.env.APP_VERSION_NAME.trim()) {
+  appVersionName = process.env.APP_VERSION_NAME.trim().replace(/^v/i, '');
+}
+const rawVersionCode = Number.parseInt(process.env.APP_VERSION_CODE || '', 10);
+const majorPart = Number.parseInt(appVersionName.split('.')[0] || '2', 10);
+const appVersionCode = Number.isFinite(rawVersionCode) && rawVersionCode > 0
+  ? rawVersionCode
+  : (Number.isFinite(majorPart) && majorPart > 0 ? majorPart : 2);
+
+const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
+if (fs.existsSync(appGradlePath)) {
+  let gradle = fs.readFileSync(appGradlePath, 'utf8');
+  gradle = gradle.replace(/versionCode\s+\d+/g, `versionCode ${appVersionCode}`);
+  gradle = gradle.replace(/versionName\s+"[^"]*"/g, `versionName "${appVersionName}"`);
+  fs.writeFileSync(appGradlePath, gradle, 'utf8');
+  console.log(`android/app/build.gradle diperbarui: versionCode=${appVersionCode}, versionName="${appVersionName}".`);
+}
+
+// 11. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
 const seenColors = new Map();
 for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) {
   const xml = fs.readFileSync(path.join(valuesDir, file), 'utf8');
@@ -966,4 +999,4 @@ for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) 
   }
 }
 
-console.log('Konfigurasi Android Ruang Ramadan selesai (AdzanPlaybackService + MediaPlayer + Swipe/Hentikan).');
+console.log(`Konfigurasi Android Ruang Ramadan v${appVersionName} (code ${appVersionCode}) selesai.`);

@@ -41,7 +41,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
 
         <div className="relative z-10 p-6 overflow-y-auto space-y-5">
           <div>
-            <p className="text-[12px] font-medium text-[var(--mint)]">Tentang aplikasi</p>
+            <p className="text-[12px] font-medium text-[var(--mint)]">Tentang aplikasi · Versi 2.0.0</p>
             <h2
               id="about-modal-title"
               className="font-brand text-[30px] leading-tight text-[var(--text)] mt-1 flex items-center gap-2"
@@ -71,18 +71,25 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
               kiri/kanan.
             </p>
             <p>
-              <strong className="text-[var(--text)]">Al-Qur’an, Do’a &amp; Murotal:</strong> Memuat
-              114 surah dan terjemahan Indonesia (EQuran.id), 384 Doa &amp; Hikmah, 204 Dzikir &amp;
-              Hikmah, 37 Shalawat Nabi ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id,
-              1.110 Mutiara Islami &amp; 501 Ayat Pilihan (berganti otomatis tiap 10 detik),
-              murotal streaming 30 juz, serta 224 ayat Ruqyah Syar’iyyah pilihan dari 8 qari dunia
-              (1.792 rekaman audio).
+              <strong className="text-[var(--text)]">Al-Qur’an, Hadits, Kitab Kuning &amp; Murotal:</strong>{' '}
+              Memuat 114 surah dan terjemahan Indonesia (EQuran.id),{' '}
+              <strong className="text-[var(--text)]">36.313+ Hadits Sahih &amp; Pilihan</strong>{' '}
+              dari 7 kitab mu’tabar dengan 396 judul bab berbahasa Indonesia,{' '}
+              <strong className="text-[var(--text)]">8.589 Kitab Kuning klasik</strong> lengkap teks
+              Arab &amp; terjemahan Bahasa Indonesia termasuk kategori khusus{' '}
+              <strong className="text-[var(--text)]">Ilmu Hikmah</strong> (667 kitab dalam 5
+              sub-kategori syar’i), 384 Doa &amp; Hikmah, 204 Dzikir &amp; Hikmah, 37 Shalawat Nabi
+              ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id, 1.110 Mutiara Islami &amp;
+              501 Ayat Pilihan (berganti otomatis tiap 10 detik), murotal streaming 30 juz, serta 224
+              ayat Ruqyah Syar’iyyah pilihan dari 8 qari dunia (1.792 rekaman audio).
             </p>
             <p>
-              <strong className="text-[var(--text)]">Tampilan, Kiblat &amp; Widget:</strong>{' '}
-              Mengusung tipografi kaligrafi Ramadan yang tebal dan jernih, status bar &amp; bilah
-              navigasi APK transparan selaras tema Siang/Malam, Kompas Kiblat great-circle menuju
-              Ka’bah, mode widget mengambang real-time, Picture-in-Picture, dan dukungan PWA offline.
+              <strong className="text-[var(--text)]">Tampilan, Menu, Kiblat &amp; Widget:</strong>{' '}
+              Mengusung tipografi kaligrafi Ramadan yang tegas dan jernih, satu splash screen native
+              full-screen, status bar &amp; bilah navigasi APK transparan selaras tema Siang/Malam,
+              menu 3 garis terpadu (Pengaturan Notifikasi, Panduan, Legal &amp; Kontak), Kompas
+              Kiblat great-circle menuju Ka’bah, mode widget mengambang real-time, Picture-in-Picture,
+              dan dukungan PWA offline.
             </p>
           </div>
 
@@ -115,7 +122,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
           </button>
 
           <p className="pt-2 border-t border-[var(--line)] text-center text-[11px] text-[var(--muted)]">
-            @ {year} | Aed Studio Creative
+            Ruang Ramadan v2.0.0 · @ {year} | Aed Studio Creative
           </p>
         </div>
       </div>

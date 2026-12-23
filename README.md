@@ -1,6 +1,6 @@
-# Ruang Ramadan
+# Ruang Ramadan v2.0.0
 
-Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **Android APK (Capacitor 9)** dengan nuansa kaca bening bersih tanpa blur, tipografi kaligrafi Ramadan yang tegas dan terbaca jelas, tema **Siang/Malam**, jadwal sholat & imsakiyah resmi Kemenag RI, layanan adzan penuh tahan tombol volume, Al-Qur’an 114 surah, ribuan doa/dzikir/shalawat terverifikasi, Murotal 30 juz & **Ruqyah Syar’iyyah**, Kompas Kiblat, dan widget hitung mundur real-time.
+Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **Android APK (Capacitor 9)** dengan nuansa kaca bening bersih tanpa blur, tipografi kaligrafi Ramadan yang tegas dan terbaca jelas, tema **Siang/Malam**, jadwal sholat & imsakiyah resmi Kemenag RI, layanan adzan penuh tahan tombol volume, **Al-Qur’an 114 surah, 36.313+ Hadits Sahih, 8.589 Kitab Kuning + terjemahan Indonesia & 667 Kitab Ilmu Hikmah**, ribuan doa/dzikir/shalawat terverifikasi, Murotal 30 juz & **Ruqyah Syar’iyyah**, menu 3 garis terpadu, Kompas Kiblat, dan widget hitung mundur real-time.
 
 ## Fitur Utama
 
@@ -23,12 +23,18 @@ Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **And
     - **219 Doa Harian**
     - **99 Asmaul Husna**
     - **227 Doa EQuran.id**
-- **Al-Qur’an 114 Surah, Murotal 30 Juz & Ruqyah Syar’iyyah**
-  - Bacaan Al-Qur’an lengkap 114 surah dengan font Arab (`Amiri`), latin tegas, terjemahan Indonesia, pengaturan ukuran huruf, audio per surah, dan penanda terakhir dibaca.
+- **Al-Qur’an 114 Surah, Hadits Sahih, Kitab Kuning, Ilmu Hikmah & Murotal**
+  - **3 tab Pustaka Islam terpadu** di menu **Qur’an**:
+    - **Al-Qur’an (114 Surah)** dengan font Arab (`Amiri`), latin tegas, terjemahan Indonesia, pengaturan ukuran huruf, audio per surah, dan penanda terakhir dibaca.
+    - **Hadits Sahih (36.313+ Hadits)** dari 7 kitab mu’tabar (*Shahih al-Bukhari, Shahih Muslim, Sunan Abu Dawud, Jami’ at-Tirmidzi, Sunan an-Nasa’i, Sunan Ibnu Majah,* dan *Muwaththa’ Imam Malik*) dengan **396 judul bab berbahasa Indonesia**, teks Arab & terjemahan Indonesia, penanda, dan cache offline.
+    - **Kitab Kuning (8.589 Kitab Klasik)** dari *al-Maktaba al-Shamela v4* lengkap **teks Arab & terjemahan Bahasa Indonesia** (judul kartu, ringkasan, daftar isi, isi halaman, dan catatan kaki), dikelompokkan rapi termasuk kategori khusus **Ilmu Hikmah (667 kitab syar’i)** dalam 5 sub-kategori (*Hikmah & Tasawuf, Do’a, Wirid & Dzikir, Tibbun Nabawi & Pengobatan, Ruqyah & Perlindungan,* & *Firasat, Ta’bir & Wasiat*).
   - **2 tab pemutar Murotal terpadu**:
     - **Murotal 30 Juz** streaming ayat demi ayat dengan fitur lanjut otomatis dan ulangi ayat.
     - **Ruqyah Syar’iyyah** memuat **224 ayat shahih & unik** dalam 5 kategori (*Perlindungan Utama, Penolak Sihir, Ayat Syifa’, Ketenangan Hati, Gangguan & ‘Ain*) dengan kolom pencarian dan daftar nomor ayat interaktif.
   - Mendukung pilihan **8 qari dunia terverifikasi** (`Alafasy, As-Sudais, Al-Muaiqly, Al-Husary, Al-Minshawi, Abdul Basit, Al-Hudhaify, Ash-Shatri`) — total **1.792 rekaman audio Ruqyah Syar’iyyah**.
+- **Menu 3 Garis Terpadu & Splash Screen Tunggal**
+  - Menu pojok kanan atas berisi **Pengaturan Notifikasi**, **Cara Penggunaan**, **Tentang Aplikasi**, **Syarat & Ketentuan**, **Kebijakan & Privasi**, serta **Info Kontak** (`Email, Facebook, X / Twitter, Telegram`).
+  - Satu **native full-screen splash screen** yang selaras dengan tema Siang/Malam pada Android 10–16.
 - **Sebuah Dedikasi**
   - Halaman popup dedikasi untuk **almarhum Ayah dan almarhumah Ibu** yang muncul otomatis saat membuka Beranda, dilengkapi doa untuk kedua orang tua, **QS. Al-Fatihah (1–7)** beserta terjemahan Kemenag RI, dan doa bagi para pembaca/pengguna aplikasi.
 - **Kompas Kiblat, Widget & Tampilan**
@@ -47,6 +53,8 @@ Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **And
   - EQuran.id v2 (114 Surah, Jadwal Sholat, & Katalog Doa)
   - Aladhan API (cadangan metode Kemenag RI + ihtiyat) & Adhan CDN
   - Al Quran Cloud CDN (Murotal 30 Juz & Ruqyah Syar’iyyah dari 8 qari)
+  - `fawazahmed0/hadith-api` via jsDelivr CDN (36.313+ hadits Arab & Indonesia)
+  - `AuthenticIlm/Shamela4_Full_DB` (8.589 Kitab Kuning & 667 kitab Ilmu Hikmah)
   - NU Online (99 Asmaul Husna) & Kemenag RI (Al-Fatihah & 501 Ayat Pilihan)
 
 ## Menjalankan Secara Lokal
@@ -99,11 +107,19 @@ Masuk ke **Settings → Secrets and variables → Actions → New repository sec
 
 Lihat panduan lengkap langkah demi langkah di [`PANDUAN_BUILD_APK.md`](./PANDUAN_BUILD_APK.md).
 
-### 3. Unduh & Verifikasi APK
+### 3. Rilis APK v2.0.0 & Unduh Artifact
 
-Setiap push ke branch `main` atau eksekusi manual di tab **Actions → Build Ruang Ramadan APK** akan menghasilkan artifact:
-- `Ruang-Ramadan-Debug-APK` (`Ruang-Ramadan-debug.apk`)
-- `Ruang-Ramadan-Signed-APK` (`Ruang-Ramadan-signed.apk`, saat GitHub Secrets lengkap dan terverifikasi otomatis memuat `META-INF/AED.RSA` dengan `CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID`)
+Setiap push ke branch `main`, eksekusi manual (**Actions → Build Ruang Ramadan APK → Run workflow**), atau push tag versi (misalnya `v2.0.0`):
+
+```bash
+git tag v2.0.0
+git push origin v2.0.0
+```
+
+akan membangun APK dengan `versionName="2.0.0"` dan `versionCode=2`, serta menghasilkan artifact:
+- `Ruang-Ramadan-v2.0.0-Debug-APK` (`Ruang-Ramadan-v2.0.0-debug.apk`)
+- `Ruang-Ramadan-v2.0.0-Signed-Release-APK` (`Ruang-Ramadan-v2.0.0-release-signed.apk`, saat GitHub Secrets lengkap dan terverifikasi otomatis memuat `META-INF/AED.RSA` dengan `CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID`)
+- Saat memakai tag `v2.0.0`, kedua APK juga otomatis dipublikasikan ke halaman **GitHub Releases** lengkap dengan catatan pembaruan.
 
 ## Keamanan & Privasi
 

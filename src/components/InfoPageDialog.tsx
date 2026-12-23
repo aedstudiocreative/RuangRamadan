@@ -26,11 +26,11 @@ const PAGE_CONTENT: Record<
       },
       {
         heading: '2. Notifikasi & Suara Adzan Penuh',
-        body: 'Aktifkan notifikasi di tab Jadwal, pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Di APK Android, adzan tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
+        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Di APK Android, adzan tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
       },
       {
-        heading: '3. Membaca Al-Qur’an, Do’a & Tasbih',
-        body: 'Gunakan tab Qur’an untuk membaca 114 surah lengkap beserta terjemahan dan penanda terakhir dibaca. Tab Do’a memuat ratusan doa, dzikir, shalawat, dan 99 Asmaul Husna lengkap dengan fitur pencarian, salin teks, serta penghitung tasbih.',
+        heading: '3. Al-Qur’an, Hadits Sahih, Kitab Kuning & Do’a',
+        body: 'Gunakan tab Qur’an untuk berpindah antara 114 Surah Al-Qur’an, 36.313+ Hadits Sahih & Pilihan (396 judul bab Indonesia), dan 8.589 Kitab Kuning lengkap terjemahan Bahasa Indonesia termasuk 667 kitab Ilmu Hikmah (5 sub-kategori). Tab Do’a memuat ratusan doa, dzikir, shalawat, 99 Asmaul Husna, dan penghitung tasbih.',
       },
       {
         heading: '4. Murotal 30 Juz & Ruqyah Syar’iyyah',
@@ -57,7 +57,7 @@ const PAGE_CONTENT: Record<
       },
       {
         heading: '3. Konten Keagamaan & Audio Streaming',
-        body: 'Teks Al-Qur’an, terjemahan, doa, dan rekaman audio murotal/Ruqyah Syar’iyyah dialirkan dari penyedia terpercaya (EQuran.id, Al Quran Cloud CDN, dan Adhan CDN). Pemutaran streaming memerlukan koneksi internet aktif dan dapat menggunakan kuota data pengguna.',
+        body: 'Teks Al-Qur’an, hadits, kitab klasik, terjemahan, doa, dan rekaman audio murotal/Ruqyah Syar’iyyah dialirkan dari penyedia terpercaya (EQuran.id, fawazahmed0/hadith-api, Al-Maktaba al-Shamela v4, Al Quran Cloud CDN, dan Adhan CDN). Pemutaran streaming dan terjemahan otomatis kitab memerlukan koneksi internet aktif.',
       },
       {
         heading: '4. Ketersediaan & Pembaruan',
@@ -92,7 +92,7 @@ const PAGE_CONTENT: Record<
       },
       {
         heading: '5. Koneksi Pihak Ketiga & Kontak',
-        body: 'Saat online, aplikasi menghubungi server publik Kemenag/MyQuran, EQuran.id, Aladhan, dan Al Quran Cloud untuk mengambil data jadwal, teks Al-Qur’an, doa, dan audio. Pertanyaan privasi dapat dikirim ke aedstudiocreative@gmail.com.',
+        body: 'Saat online, aplikasi menghubungi server publik Kemenag/MyQuran, EQuran.id, Aladhan, Al Quran Cloud, jsDelivr (hadits), Hugging Face (kitab klasik), serta layanan terjemahan untuk menampilkan teks Arab & terjemahan Bahasa Indonesia. Pertanyaan privasi dapat dikirim ke aedstudiocreative@gmail.com.',
       },
     ],
   },
@@ -171,7 +171,7 @@ export function InfoPageDialog({page, onClose}: InfoPageDialogProps) {
           </button>
 
           <p className="pt-2 border-t border-[var(--line)] text-center text-[11px] font-semibold text-[var(--muted)]">
-            @ {year} | Aed Studio Creative
+            Ruang Ramadan v2.0.0 · @ {year} | Aed Studio Creative
           </p>
         </div>
       </div>
