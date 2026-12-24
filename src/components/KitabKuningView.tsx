@@ -26,6 +26,7 @@ import {
   KitabPage,
   KitabTocItem,
   parseFootnoteItems,
+  resetTranslationCooldowns,
   translateArabicToIndonesian,
   translateFootnoteItems,
   translateTitlesBatch,
@@ -285,11 +286,11 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     };
   }, [showToc, showIdTrans, toc, tocIdMap]);
 
-  const translatePage = async (page: KitabPage) => {
+  const translatePage = async (page: KitabPage, forceRetry = false) => {
     if (!selectedBook) return;
     const bookIdAtStart = selectedBook.id;
     const existing = pageTransMap[page.page_id];
-    if (existing?.loading || existing?.body) return;
+    if (existing?.loading || (!forceRetry && existing?.body)) return;
     const hasFootnotes = Boolean(page.footnotes && page.footnotes.trim().length > 0);
 
     setPageTransMap((prev) => ({
@@ -304,23 +305,27 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     }));
 
     try {
-      const [bodyResult, footResult] = await Promise.allSettled([
-        translateArabicToIndonesian(page.body),
-        hasFootnotes ? translateFootnoteItems(page.footnotes!) : Promise.resolve([] as FootnoteItem[]),
-      ]);
+      // Translate sequentially (body -> footnotes) so mobile APK networks never trigger HTTP 429 bursts
+      const bodyText = await translateArabicToIndonesian(page.body);
       if (activeBookIdRef.current !== bookIdAtStart) return;
-      if (bodyResult.status === 'rejected') throw bodyResult.reason;
 
-      const footnoteItems =
-        hasFootnotes && footResult.status === 'fulfilled' && footResult.value.length > 0
-          ? footResult.value
-          : undefined;
-      const footnotesError = hasFootnotes && footResult.status === 'rejected';
+      let footnoteItems: FootnoteItem[] | undefined;
+      let footnotesError = false;
+      if (hasFootnotes) {
+        try {
+          const items = await translateFootnoteItems(page.footnotes!);
+          if (activeBookIdRef.current !== bookIdAtStart) return;
+          if (items.length > 0) footnoteItems = items;
+        } catch {
+          if (activeBookIdRef.current !== bookIdAtStart) return;
+          footnotesError = true;
+        }
+      }
 
       setPageTransMap((prev) => ({
         ...prev,
         [page.page_id]: {
-          body: bodyResult.value,
+          body: bodyText,
           footnoteItems,
           footnotesLoading: false,
           footnotesError,
@@ -365,12 +370,12 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     }
   };
 
-  // Auto-translate the first 4 loaded pages when Bahasa Indonesia translation is enabled
+  // Auto-translate the first 2 loaded pages sequentially when Bahasa Indonesia translation is enabled
   useEffect(() => {
     if (!selectedBook || !showIdTrans || pages.length === 0) return;
     let cancelled = false;
     const targets = pages
-      .slice(0, 4)
+      .slice(0, 2)
       .filter((p) => !pageTransMap[p.page_id]?.body && !pageTransMap[p.page_id]?.loading && !pageTransMap[p.page_id]?.error);
     if (targets.length === 0) return;
 
@@ -387,6 +392,50 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBook?.id, pages.length, showIdTrans]);
+
+  // Listen to global PullToRefresh gesture to retry failed translations or reload current book/catalog
+  useEffect(() => {
+    const onAppRefresh = () => {
+      resetTranslationCooldowns();
+      if (selectedBook) {
+        if (bookError || pages.length === 0) {
+          openBook(selectedBook);
+          return;
+        }
+        const retryTargets = pages.filter((p) => {
+          const st = pageTransMap[p.page_id];
+          return st?.error || st?.footnotesError;
+        });
+        const firstTwo = pages.slice(0, 2).filter((p) => !pageTransMap[p.page_id]?.body);
+        const queue = Array.from(new Map([...retryTargets, ...firstTwo].map((p) => [p.page_id, p])).values());
+        if (queue.length > 0) {
+          (async () => {
+            for (const p of queue) {
+              const st = pageTransMap[p.page_id];
+              if (st?.body && st?.footnotesError) {
+                await retryFootnotes(p);
+              } else {
+                await translatePage(p, true);
+              }
+            }
+          })();
+        }
+      } else if (catalogError) {
+        setCatalogError('');
+        setLoadingCatalog(true);
+        fetchKitabCatalog()
+          .then((data) => setCatalog(data))
+          .catch((err) => setCatalogError((err as Error).message))
+          .finally(() => setLoadingCatalog(false));
+      } else {
+        setTranslatedTitles((prev) => ({...prev}));
+      }
+    };
+
+    window.addEventListener('ruang-ramadan:refresh', onAppRefresh);
+    return () => window.removeEventListener('ruang-ramadan:refresh', onAppRefresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBook, bookError, pages, pageTransMap, catalogError]);
 
   const openBook = async (book: KitabBookEntry) => {
     activeBookIdRef.current = book.id;
@@ -812,7 +861,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                     <div className={showArabic ? 'pt-3.5 border-t border-[var(--line)] space-y-2.5' : 'space-y-2.5'}>
                       <p className="text-[11px] font-bold text-[var(--gold)] inline-flex items-center gap-1.5">
                         <Languages className="w-3.5 h-3.5" />
-                        <span>Terjemahan Bahasa Indonesia</span>
+                        <span>Terjemahan Bahasa Indonesia (KBBI)</span>
                       </p>
                       {tr?.loading ? (
                         <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">

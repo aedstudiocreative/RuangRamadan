@@ -48,6 +48,8 @@ import {
 import {useClockAndCountdown} from './hooks/useClockAndCountdown';
 import {usePWAInstall} from './hooks/usePWAInstall';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
+import {resetTranslationCooldowns} from './services/libraryApi';
+import {PullToRefresh} from './components/PullToRefresh';
 import {Atmosphere} from './components/Atmosphere';
 import {Sidebar} from './components/Sidebar';
 import {BottomNav} from './components/BottomNav';
@@ -389,6 +391,13 @@ export default function App() {
     refreshSchedule(location);
   }, [location, refreshSchedule]);
 
+  const handlePullToRefresh = useCallback(async () => {
+    resetTranslationCooldowns();
+    window.dispatchEvent(new CustomEvent('ruang-ramadan:refresh'));
+    await refreshSchedule(location);
+    showToast('Data berhasil diperbarui.');
+  }, [location, refreshSchedule, showToast]);
+
   const calendarInfo = useMemo(() => getCalendarInfo(new Date(), location.timezone), [location.timezone]);
 
   const todaySchedule = useMemo(() => {
@@ -582,6 +591,19 @@ export default function App() {
       />
 
       <div className="flex-1 min-w-0 relative z-10 flex flex-col pt-safe">
+        <PullToRefresh
+          onRefresh={handlePullToRefresh}
+          disabled={
+            qiblaOpen ||
+            menuOpen ||
+            notifDialogOpen ||
+            Boolean(infoPage) ||
+            aboutOpen ||
+            dedicationOpen ||
+            iosGuideOpen ||
+            exitConfirmOpen
+          }
+        >
         <div className="w-full max-w-[1060px] mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col">
           <TopBar
             theme={theme}
@@ -680,6 +702,7 @@ export default function App() {
             <span>@ {currentYear} | Aed Studio Creative</span>
           </footer>
         </div>
+        </PullToRefresh>
       </div>
 
       <BottomNav activeTab={activeTab} onSelectTab={navigate} />
