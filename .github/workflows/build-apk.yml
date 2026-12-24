@@ -129,11 +129,14 @@ jobs:
           "$SDKMANAGER" "platform-tools" "$PLATFORM_PKG" "$BUILD_TOOL"
           ls -la "$ANDROID_HOME/platforms/" "$ANDROID_HOME/build-tools/"
 
-      - name: Download full Adzan audio into Android raw resources
+      - name: Download full Adzan audio (all muadzin) into Android raw resources
         run: |
           mkdir -p android/app/src/main/res/raw
-          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a7.mp3" -o android/app/src/main/res/raw/adzan.mp3
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a7.mp3" -o android/app/src/main/res/raw/adzan_makkah.mp3
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a9.mp3" -o android/app/src/main/res/raw/adzan_madinah.mp3
+          curl -fsSL "https://cdn.aladhan.com/audio/adhans/a2.mp3" -o android/app/src/main/res/raw/adzan_mishary.mp3
           curl -fsSL "https://cdn.aladhan.com/audio/adhans/a1.mp3" -o android/app/src/main/res/raw/adzan_subuh.mp3
+          cp android/app/src/main/res/raw/adzan_makkah.mp3 android/app/src/main/res/raw/adzan.mp3
           ls -lh android/app/src/main/res/raw/
 
       - name: Configure Android permissions, version, icons, splash & Adzan channels

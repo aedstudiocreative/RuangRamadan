@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {
   Headphones,
   Loader2,
@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   SkipBack,
   SkipForward,
+  Square,
   Volume2,
 } from 'lucide-react';
 import {QuranIndexData} from '../types/ramadan';
@@ -19,16 +20,28 @@ import {
   RUQYAH_RECITERS,
   RuqyahCategoryId,
   RuqyahPassage,
-  buildAyahAudioUrl,
   countRuqyahAyahs,
   expandRuqyahTracks,
 } from '../data/ruqyah';
+import {
+  MurotalMode,
+  MurotalState,
+  MurotalTrackItem,
+  getMurotalState,
+  playJuz,
+  playRuqyah,
+  setMurotalContinuous,
+  setMurotalErrorHandler,
+  setMurotalRepeatOne,
+  stepMurotal,
+  stopMurotal,
+  subscribeMurotal,
+  toggleMurotal,
+} from '../services/murotalService';
 
 interface MurotalViewProps {
   onToast: (msg: string) => void;
 }
-
-type MurotalMode = 'juz' | 'ruqyah';
 
 const CATEGORY_LABEL_MAP = Object.fromEntries(
   RUQYAH_CATEGORIES.map((c) => [c.id, c.label])
@@ -39,34 +52,44 @@ const TOTAL_RUQYAH_STREAMS = TOTAL_RUQYAH_AYAHS * RUQYAH_RECITERS.length;
 
 export function MurotalView({onToast}: MurotalViewProps) {
   const [index, setIndex] = useState<QuranIndexData | null>(null);
-  const [mode, setMode] = useState<MurotalMode>('juz');
-  const [reciterId, setReciterId] = useState<string>(RUQYAH_RECITERS[0].id);
+  const [player, setPlayer] = useState<MurotalState>(() => getMurotalState());
 
-  // 30 Juz state
-  const [selectedJuz, setSelectedJuz] = useState(1);
-  const [currentAyah, setCurrentAyah] = useState(1);
-
-  // Ruqyah Syar'iyyah state
+  // Local browsing UI state (initialized from live background player when active)
+  const [mode, setMode] = useState<MurotalMode>(() => getMurotalState().mode);
+  const [reciterId, setReciterId] = useState<string>(() => getMurotalState().reciterId || RUQYAH_RECITERS[0].id);
+  const [selectedJuz, setSelectedJuz] = useState<number>(() => getMurotalState().selectedJuz || 1);
+  const [currentAyah, setCurrentAyah] = useState<number>(() => getMurotalState().globalAyah || 1);
   const [ruqyahCategory, setRuqyahCategory] = useState<RuqyahCategoryId>('semua');
   const [ruqyahQuery, setRuqyahQuery] = useState('');
-  const [activeRuqyahIndex, setActiveRuqyahIndex] = useState(0);
-
-  // Playback state
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [loadingAudio, setLoadingAudio] = useState(false);
-  const [continuous, setContinuous] = useState(true);
-  const [repeatOne, setRepeatOne] = useState(false);
+  const [activeRuqyahIndex, setActiveRuqyahIndex] = useState<number>(() =>
+    getMurotalState().mode === 'ruqyah' ? getMurotalState().index : 0
+  );
   const [error, setError] = useState('');
-
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const activeUrlRef = useRef<string>('');
-  const stateRef = useRef({continuous, repeatOne});
-  stateRef.current = {continuous, repeatOne};
 
   const reciter = useMemo(
     () => RUQYAH_RECITERS.find((r) => r.id === reciterId) || RUQYAH_RECITERS[0],
     [reciterId]
   );
+
+  useEffect(() => {
+    setMurotalErrorHandler(onToast);
+    const unsub = subscribeMurotal((s) => {
+      setPlayer(s);
+      if (s.active) {
+        if (s.mode === 'juz') {
+          setSelectedJuz(s.selectedJuz);
+          setCurrentAyah(s.globalAyah);
+        } else {
+          setActiveRuqyahIndex(s.index);
+        }
+        setReciterId(s.reciterId);
+      }
+    });
+    return () => {
+      unsub();
+      setMurotalErrorHandler(null);
+    };
+  }, [onToast]);
 
   useEffect(() => {
     let active = true;
@@ -79,7 +102,7 @@ export function MurotalView({onToast}: MurotalViewProps) {
       });
     return () => {
       active = false;
-      audioRef.current?.pause();
+      // Intentionally keep audio running in the background when switching tabs!
     };
   }, []);
 
@@ -138,6 +161,24 @@ export function MurotalView({onToast}: MurotalViewProps) {
 
   const juzInfo = index?.juz[selectedJuz - 1];
   const currentRuqyahTrack = filteredRuqyahTracks[activeRuqyahIndex] || null;
+  const surahBounds = useMemo(
+    () => (index ? index.surahs.map((s) => ({start: s.start, name: s.name})) : []),
+    [index]
+  );
+
+  const ruqyahPayloadTracks = useMemo<MurotalTrackItem[]>(
+    () =>
+      filteredRuqyahTracks.map((t) => ({
+        globalAyah: t.globalAyah,
+        title: `${t.surahName} · Ayat ${t.ayahNumber}`,
+        badge: `Ruqyah · ${CATEGORY_LABEL_MAP[t.category]}`,
+      })),
+    [filteredRuqyahTracks]
+  );
+
+  const isViewingActivePlayback = player.active && player.mode === mode;
+  const isPlaying = isViewingActivePlayback && player.playing;
+  const loadingAudio = isViewingActivePlayback && player.loading;
 
   const getAyahReference = (globalAyah: number) => {
     if (!index) return `Ayat ${globalAyah}`;
@@ -146,128 +187,76 @@ export function MurotalView({onToast}: MurotalViewProps) {
     return `${surah.name} · Ayat ${globalAyah - surah.start + 1}`;
   };
 
-  const stopAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-    setIsPlaying(false);
-    setLoadingAudio(false);
-  };
-
-  const startStream = (
-    globalAyah: number,
-    onAdvanceNext: () => void,
-    chosenReciter = reciter
+  const launchJuz = (
+    juzNum: number,
+    ayahNum: number,
+    chosenReciter = reciter,
+    cont = player.continuous,
+    rep = player.repeatOne
   ) => {
-    const url = buildAyahAudioUrl(chosenReciter, globalAyah);
-    if (audioRef.current) {
-      audioRef.current.pause();
-    }
-    const el = new Audio(url);
-    audioRef.current = el;
-    activeUrlRef.current = url;
-    setLoadingAudio(true);
-
-    el.oncanplay = () => setLoadingAudio(false);
-    el.onplaying = () => {
-      setLoadingAudio(false);
-      setIsPlaying(true);
-    };
-    el.onpause = () => setIsPlaying(false);
-    el.onerror = () => {
-      setLoadingAudio(false);
-      setIsPlaying(false);
-      onToast('Audio ayat gagal dimuat. Periksa koneksi internet Anda.');
-    };
-    el.onended = () => {
-      setIsPlaying(false);
-      if (stateRef.current.repeatOne) {
-        el.currentTime = 0;
-        el.play().catch(() => {});
-        return;
-      }
-      if (stateRef.current.continuous) {
-        onAdvanceNext();
-      }
-    };
-
-    el.play().catch(() => {
-      setLoadingAudio(false);
-      setIsPlaying(false);
+    if (!index) return;
+    const bounds = index.juz[juzNum - 1];
+    if (!bounds) return;
+    const clamped = Math.max(bounds.start, Math.min(bounds.end, ayahNum));
+    setSelectedJuz(juzNum);
+    setCurrentAyah(clamped);
+    playJuz({
+      reciter: chosenReciter,
+      selectedJuz: juzNum,
+      startAyah: bounds.start,
+      endAyah: bounds.end,
+      currentAyah: clamped,
+      surahs: surahBounds,
+      continuous: cont,
+      repeatOne: rep,
     });
   };
 
-  const playJuzAyah = (
-    ayahNum: number,
-    juzBounds?: {start: number; end: number},
-    chosenReciter = reciter
+  const launchRuqyah = (
+    trackIdx: number,
+    chosenReciter = reciter,
+    cont = player.continuous,
+    rep = player.repeatOne
   ) => {
-    setCurrentAyah(ayahNum);
-    startStream(
-      ayahNum,
-      () => {
-        const bounds = juzBounds || index?.juz[selectedJuz - 1];
-        if (bounds && ayahNum < bounds.end) {
-          playJuzAyah(ayahNum + 1, bounds, chosenReciter);
-        }
-      },
-      chosenReciter
-    );
-  };
-
-  const playRuqyahAtIndex = (trackIdx: number, list = filteredRuqyahTracks, chosenReciter = reciter) => {
-    const track = list[trackIdx];
-    if (!track) return;
-    setActiveRuqyahIndex(trackIdx);
-    startStream(
-      track.globalAyah,
-      () => {
-        if (trackIdx + 1 < list.length) {
-          playRuqyahAtIndex(trackIdx + 1, list, chosenReciter);
-        }
-      },
-      chosenReciter
-    );
+    if (ruqyahPayloadTracks.length === 0) return;
+    const safeIdx = Math.max(0, Math.min(ruqyahPayloadTracks.length - 1, trackIdx));
+    setActiveRuqyahIndex(safeIdx);
+    playRuqyah({
+      reciter: chosenReciter,
+      tracks: ruqyahPayloadTracks,
+      index: safeIdx,
+      continuous: cont,
+      repeatOne: rep,
+    });
   };
 
   const handleTogglePlay = () => {
     if (!index) return;
-    if (isPlaying && audioRef.current) {
-      audioRef.current.pause();
-      return;
-    }
-    const targetGlobal = mode === 'juz' ? currentAyah : currentRuqyahTrack?.globalAyah;
-    if (!targetGlobal) return;
-
-    const targetUrl = buildAyahAudioUrl(reciter, targetGlobal);
-    if (audioRef.current && activeUrlRef.current === targetUrl) {
-      audioRef.current.play().catch(() => {});
+    if (isViewingActivePlayback) {
+      toggleMurotal();
       return;
     }
     if (mode === 'juz') {
-      playJuzAyah(currentAyah);
+      launchJuz(selectedJuz, currentAyah);
     } else {
-      playRuqyahAtIndex(activeRuqyahIndex);
+      launchRuqyah(activeRuqyahIndex);
     }
   };
 
   const handleSwitchMode = (nextMode: MurotalMode) => {
     if (nextMode === mode) return;
-    stopAudio();
     setMode(nextMode);
   };
 
   const handleChangeReciter = (nextId: string) => {
     const nextReciter = RUQYAH_RECITERS.find((r) => r.id === nextId) || RUQYAH_RECITERS[0];
     setReciterId(nextReciter.id);
-    if (isPlaying && index) {
-      if (mode === 'juz') {
-        playJuzAyah(currentAyah, undefined, nextReciter);
+    if (player.active && index) {
+      if (player.mode === 'juz') {
+        launchJuz(selectedJuz, currentAyah, nextReciter);
       } else {
-        playRuqyahAtIndex(activeRuqyahIndex, filteredRuqyahTracks, nextReciter);
+        launchRuqyah(activeRuqyahIndex, nextReciter);
       }
-    } else {
-      activeUrlRef.current = '';
     }
   };
 
@@ -276,36 +265,26 @@ export function MurotalView({onToast}: MurotalViewProps) {
     setSelectedJuz(num);
     const bounds = index.juz[num - 1];
     setCurrentAyah(bounds.start);
-    if (isPlaying) {
-      playJuzAyah(bounds.start, bounds);
-    } else {
-      stopAudio();
-      activeUrlRef.current = '';
+    if (player.active && player.mode === 'juz') {
+      launchJuz(num, bounds.start);
     }
   };
 
-  const handleStep = (delta: number) => {
+  const handleStep = (delta: -1 | 1) => {
+    if (isViewingActivePlayback) {
+      stepMurotal(delta);
+      return;
+    }
     if (mode === 'juz') {
       if (!juzInfo) return;
       const target = Math.max(juzInfo.start, Math.min(juzInfo.end, currentAyah + delta));
-      if (isPlaying) {
-        playJuzAyah(target);
-      } else {
-        setCurrentAyah(target);
-        activeUrlRef.current = '';
-      }
-    } else {
-      if (filteredRuqyahTracks.length === 0) return;
+      setCurrentAyah(target);
+    } else if (filteredRuqyahTracks.length > 0) {
       const target = Math.max(
         0,
         Math.min(filteredRuqyahTracks.length - 1, activeRuqyahIndex + delta)
       );
-      if (isPlaying) {
-        playRuqyahAtIndex(target);
-      } else {
-        setActiveRuqyahIndex(target);
-        activeUrlRef.current = '';
-      }
+      setActiveRuqyahIndex(target);
     }
   };
 
@@ -314,16 +293,44 @@ export function MurotalView({onToast}: MurotalViewProps) {
       (t) => t.passageId === passage.id && t.ayahNumber === ayahNum
     );
     if (idx === -1) return;
-    if (
-      currentRuqyahTrack &&
-      currentRuqyahTrack.passageId === passage.id &&
-      currentRuqyahTrack.ayahNumber === ayahNum &&
-      isPlaying
-    ) {
-      stopAudio();
+    const isSamePlaying =
+      player.active &&
+      player.mode === 'ruqyah' &&
+      player.globalAyah === filteredRuqyahTracks[idx].globalAyah &&
+      player.playing;
+    if (isSamePlaying) {
+      toggleMurotal();
       return;
     }
-    playRuqyahAtIndex(idx);
+    launchRuqyah(idx);
+  };
+
+  const handleToggleRepeat = () => {
+    const next = !player.repeatOne;
+    setMurotalRepeatOne(next);
+    if (player.active && index) {
+      if (player.mode === 'juz') {
+        launchJuz(selectedJuz, currentAyah, reciter, player.continuous, next);
+      } else {
+        launchRuqyah(activeRuqyahIndex, reciter, player.continuous, next);
+      }
+    }
+  };
+
+  const handleToggleContinuous = (checked: boolean) => {
+    setMurotalContinuous(checked);
+    if (player.active && index) {
+      if (player.mode === 'juz') {
+        launchJuz(selectedJuz, currentAyah, reciter, checked, player.repeatOne);
+      } else {
+        launchRuqyah(activeRuqyahIndex, reciter, checked, player.repeatOne);
+      }
+    }
+  };
+
+  const handleStop = () => {
+    stopMurotal();
+    onToast('Pemutaran murotal dihentikan.');
   };
 
   const progress =
@@ -476,7 +483,7 @@ export function MurotalView({onToast}: MurotalViewProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleStep(-1)}
@@ -489,7 +496,7 @@ export function MurotalView({onToast}: MurotalViewProps) {
               type="button"
               onClick={handleTogglePlay}
               disabled={!index || (mode === 'ruqyah' && filteredRuqyahTracks.length === 0)}
-              className="inline-flex items-center justify-center gap-2 min-w-[146px] h-11 px-5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 min-w-[136px] h-11 px-5 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] font-semibold text-[14px] hover:opacity-90 disabled:opacity-60"
             >
               {loadingAudio ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -508,15 +515,26 @@ export function MurotalView({onToast}: MurotalViewProps) {
             >
               <SkipForward className="w-4 h-4" />
             </button>
+            {player.active && (
+              <button
+                type="button"
+                onClick={handleStop}
+                aria-label="Hentikan pemutaran"
+                className="inline-flex items-center gap-1.5 h-11 px-3.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[13px] font-semibold hover:bg-rose-500/20 transition-colors"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span>Hentikan</span>
+              </button>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={() => setRepeatOne((v) => !v)}
-              aria-pressed={repeatOne}
+              onClick={handleToggleRepeat}
+              aria-pressed={player.repeatOne}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold transition-colors ${
-                repeatOne
+                player.repeatOne
                   ? 'border-[var(--line-strong)] bg-[var(--active-bg)] text-[var(--mint)]'
                   : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]'
               }`}
@@ -528,14 +546,18 @@ export function MurotalView({onToast}: MurotalViewProps) {
             <label className="inline-flex items-center gap-2 text-[12px] text-[var(--muted)] cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={continuous}
-                onChange={(e) => setContinuous(e.target.checked)}
+                checked={player.continuous}
+                onChange={(e) => handleToggleContinuous(e.target.checked)}
                 className="w-4 h-4 accent-[var(--mint)] rounded"
               />
               <span>Lanjut otomatis</span>
             </label>
           </div>
         </div>
+
+        <p className="text-[11px] text-[var(--muted)] pt-1 border-t border-[var(--line)]">
+          Pemutar tetap berjalan di latar belakang dengan kontrol mini (Prev, Jeda, Next &amp; Hentikan) di panel notifikasi.
+        </p>
       </section>
 
       {/* Mode Content */}
@@ -655,12 +677,12 @@ export function MurotalView({onToast}: MurotalViewProps) {
                         disabled={!index}
                         aria-label={`Putar ${passage.title}`}
                         className={`shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl border transition-colors ${
-                          isPassageActive && isPlaying
+                          isPassageActive && player.active && player.mode === 'ruqyah' && player.playing
                             ? 'bg-[var(--mint)] border-[var(--mint)] text-white dark:text-[#071718]'
                             : 'border-[var(--line-strong)] bg-[var(--bg-elevated)] text-[var(--mint)] hover:bg-[var(--mint)] hover:text-white dark:hover:text-[#071718]'
                         }`}
                       >
-                        {isPassageActive && isPlaying ? (
+                        {isPassageActive && player.active && player.mode === 'ruqyah' && player.playing ? (
                           <Pause className="w-4 h-4" />
                         ) : (
                           <Play className="w-4 h-4" />

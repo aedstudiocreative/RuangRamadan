@@ -12,6 +12,7 @@ import {
   ThemeMode,
 } from './types/ramadan';
 import {
+  ADZAN_TRACKS,
   DEFAULT_HABITS,
   DEFAULT_MEALS,
   getCalendarInfo,
@@ -37,14 +38,21 @@ import {
   playFullAdzan,
   playReminderChime,
   preloadAdzanAudio,
+  previewNativeAdzan,
   requestNotificationPermission,
   saveNotificationSettings,
   setupAdzanNotificationListeners,
   stopAdzanAudio,
   subscribeAdzanState,
   syncNativeAdzanAlarms,
+  syncNativeAdzanSettings,
   syncNativeStatusBar,
 } from './services/notificationService';
+import {
+  getMurotalState,
+  MurotalState,
+  subscribeMurotal,
+} from './services/murotalService';
 import {useClockAndCountdown} from './hooks/useClockAndCountdown';
 import {usePWAInstall} from './hooks/usePWAInstall';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
@@ -59,6 +67,7 @@ import {ScheduleView} from './components/ScheduleView';
 import {DoaView} from './components/DoaView';
 import {QuranView} from './components/QuranView';
 import {MurotalView} from './components/MurotalView';
+import {MurotalMiniBar} from './components/MurotalMiniBar';
 import {WidgetView} from './components/WidgetView';
 import {FloatingMiniWidget} from './components/FloatingMiniWidget';
 import {QiblaDialog} from './components/QiblaDialog';
@@ -112,11 +121,13 @@ export default function App() {
     () => getNotificationPermission()
   );
   const [adzanPlaying, setAdzanPlaying] = useState(false);
+  const [murotalState, setMurotalState] = useState<MurotalState>(() => getMurotalState());
   const [nativeAlarmCount, setNativeAlarmCount] = useState(0);
   const isNativeAndroid = useMemo(() => isNativeAndroidApp(), []);
   const currentYear = new Date().getFullYear();
 
   useEffect(() => subscribeAdzanState(setAdzanPlaying), []);
+  useEffect(() => subscribeMurotal(setMurotalState), []);
 
   // Register notification "Hentikan" listeners (Android native + Web SW)
   useEffect(() => {
@@ -125,12 +136,13 @@ export default function App() {
     });
   }, []);
 
-  // Preload selected Adzan track so audio fires instantaneously with zero delay
+  // Keep native Android Adzan muadzin & volume synced with SharedPreferences
   useEffect(() => {
+    syncNativeAdzanSettings(notifSettings);
     if (notifSettings.enabled && notifSettings.soundEnabled && notifSettings.adzanMode === 'full') {
       preloadAdzanAudio(notifSettings.adzanTrack);
     }
-  }, [notifSettings.enabled, notifSettings.soundEnabled, notifSettings.adzanMode, notifSettings.adzanTrack]);
+  }, [notifSettings]);
 
   // Keep latest UI state accessible to the native Android backButton listener
   const navStateRef = useRef({
@@ -506,9 +518,18 @@ export default function App() {
   };
 
   const handleTestSound = () => {
+    const selectedLabel =
+      ADZAN_TRACKS.find((t) => t.id === notifSettings.adzanTrack)?.label || 'Masjidil Haram (Makkah)';
     if (notifSettings.adzanMode === 'full') {
-      playFullAdzan(notifSettings.adzanTrack, notifSettings.volume, 'maghrib', true);
-      showToast('Memutar adzan (berulang sampai Anda klik Hentikan).');
+      const handledByNative = previewNativeAdzan(
+        notifSettings.adzanTrack,
+        notifSettings.volume,
+        false
+      );
+      if (!handledByNative) {
+        playFullAdzan(notifSettings.adzanTrack, notifSettings.volume, 'maghrib', true);
+      }
+      showToast(`Memutar adzan ${selectedLabel} (berulang sampai Anda klik Hentikan).`);
     } else {
       playReminderChime(notifSettings.volume);
       showToast('Memutar nada pengingat waktu sholat.');
@@ -521,6 +542,8 @@ export default function App() {
   };
 
   const handleTestNotification = async () => {
+    const selectedLabel =
+      ADZAN_TRACKS.find((t) => t.id === notifSettings.adzanTrack)?.label || 'Masjidil Haram (Makkah)';
     let perm = notifPermission;
     if (perm === 'default') {
       perm = await requestNotificationPermission();
@@ -538,7 +561,7 @@ export default function App() {
     );
     showToast(
       notifSettings.adzanMode === 'full'
-        ? 'Tes notifikasi & suara adzan penuh dikirim.'
+        ? `Tes notifikasi & adzan ${selectedLabel} dikirim.`
         : 'Tes notifikasi waktu berbuka (Maghrib) dikirim.'
     );
   };
@@ -706,6 +729,12 @@ export default function App() {
       </div>
 
       <BottomNav activeTab={activeTab} onSelectTab={navigate} />
+
+      <MurotalMiniBar
+        visible={murotalState.active && activeTab !== 'murotal'}
+        state={murotalState}
+        onOpenMurotal={() => navigate('murotal')}
+      />
 
       {miniWidgetOpen && (
         <FloatingMiniWidget

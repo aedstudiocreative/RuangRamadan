@@ -91,6 +91,13 @@ fs.writeFileSync(
     <color name="colorPrimaryDark">#F2FAF6</color>
     <color name="colorAccent">#034D3C</color>
     <color name="splash_background">#071718</color>
+    <color name="murotal_notif_text">#021210</color>
+    <color name="murotal_notif_sub">#375650</color>
+    <color name="murotal_notif_accent">#034D3C</color>
+    <color name="murotal_notif_on_accent">#FFFFFF</color>
+    <color name="murotal_notif_btn_bg">#E6F4EF</color>
+    <color name="murotal_notif_stop_bg">#FDECEF</color>
+    <color name="murotal_notif_stop_text">#BE123C</color>
 </resources>
 `,
   'utf8'
@@ -266,12 +273,316 @@ const adaptiveIconXml = `<?xml version="1.0" encoding="utf-8"?>
 fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveIconXml, 'utf8');
 fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveIconXml, 'utf8');
 
-// 3. Create keep.xml so Android resource shrinker never strips adzan audio or icons
+// Ensure values-night also carries dark-mode colors for Murotal notification mini player
+fs.writeFileSync(
+  path.join(valuesNightDir, 'colors.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="murotal_notif_text">#FFFFFF</color>
+    <color name="murotal_notif_sub">#BFE0D9</color>
+    <color name="murotal_notif_accent">#93E5CE</color>
+    <color name="murotal_notif_on_accent">#071718</color>
+    <color name="murotal_notif_btn_bg">#163536</color>
+    <color name="murotal_notif_stop_bg">#3F1D26</color>
+    <color name="murotal_notif_stop_text">#FDA4AF</color>
+</resources>
+`,
+  'utf8'
+);
+
+// Create crisp vector icons & backgrounds for Murotal/Ruqyah notification mini player
+const writeDrawable = (name, xml) => fs.writeFileSync(path.join(drawableDir, name), xml, 'utf8');
+
+writeDrawable(
+  'ic_notif_prev.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/murotal_notif_accent" android:pathData="M6,6h2v12H6zM9.5,12l8.5,6V6z"/>
+</vector>
+`
+);
+
+writeDrawable(
+  'ic_notif_next.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/murotal_notif_accent" android:pathData="M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"/>
+</vector>
+`
+);
+
+writeDrawable(
+  'ic_notif_play.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/murotal_notif_on_accent" android:pathData="M8,5v14l11,-7z"/>
+</vector>
+`
+);
+
+writeDrawable(
+  'ic_notif_pause.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/murotal_notif_on_accent" android:pathData="M6,19h4V5H6v14zM14,5v14h4V5h-4z"/>
+</vector>
+`
+);
+
+writeDrawable(
+  'ic_notif_stop.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp" android:height="18dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/murotal_notif_stop_text" android:pathData="M6,6h12v12H6z"/>
+</vector>
+`
+);
+
+writeDrawable(
+  'bg_notif_ctrl.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/murotal_notif_btn_bg"/>
+    <corners android:radius="10dp"/>
+</shape>
+`
+);
+
+writeDrawable(
+  'bg_notif_ctrl_primary.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/murotal_notif_accent"/>
+    <corners android:radius="10dp"/>
+</shape>
+`
+);
+
+writeDrawable(
+  'bg_notif_stop.xml',
+  `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/murotal_notif_stop_bg"/>
+    <corners android:radius="10dp"/>
+</shape>
+`
+);
+
+// Create collapsed & expanded RemoteViews layouts for Murotal/Ruqyah mini player
+// Expanded view puts Prev | Pause/Play | Next on row 1, and Hentikan directly BELOW it!
+const layoutDir = path.join(resDir, 'layout');
+ensureDir(layoutDir);
+
+fs.writeFileSync(
+  path.join(layoutDir, 'notification_murotal_collapsed.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingRight="8dp">
+
+        <TextView
+            android:id="@+id/murotal_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Murotal Al-Qur'an"
+            android:textColor="@color/murotal_notif_text"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/murotal_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Syaikh Mishary Rashid Alafasy"
+            android:textColor="@color/murotal_notif_sub"
+            android:textSize="12sp"
+            android:singleLine="true"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btn_prev"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_marginRight="4dp"
+        android:background="@drawable/bg_notif_ctrl"
+        android:src="@drawable/ic_notif_prev"
+        android:scaleType="centerInside"
+        android:contentDescription="Sebelumnya" />
+
+    <ImageButton
+        android:id="@+id/btn_play_pause"
+        android:layout_width="38dp"
+        android:layout_height="36dp"
+        android:layout_marginRight="4dp"
+        android:background="@drawable/bg_notif_ctrl_primary"
+        android:src="@drawable/ic_notif_pause"
+        android:scaleType="centerInside"
+        android:contentDescription="Jeda atau Putar" />
+
+    <ImageButton
+        android:id="@+id/btn_next"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_notif_ctrl"
+        android:src="@drawable/ic_notif_next"
+        android:scaleType="centerInside"
+        android:contentDescription="Berikutnya" />
+</LinearLayout>
+`,
+  'utf8'
+);
+
+fs.writeFileSync(
+  path.join(layoutDir, 'notification_murotal_expanded.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:id="@+id/murotal_badge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Murotal Latar Belakang"
+        android:textColor="@color/murotal_notif_accent"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:singleLine="true"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/murotal_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:text="Murotal Al-Qur'an"
+        android:textColor="@color/murotal_notif_text"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:singleLine="true"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/murotal_subtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:text="Syaikh Mishary Rashid Alafasy"
+        android:textColor="@color/murotal_notif_sub"
+        android:textSize="12sp"
+        android:singleLine="true"
+        android:ellipsize="end" />
+
+    <!-- Row 1: Prev, Pause/Play, Next -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageButton
+            android:id="@+id/btn_prev"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:layout_marginRight="6dp"
+            android:background="@drawable/bg_notif_ctrl"
+            android:src="@drawable/ic_notif_prev"
+            android:scaleType="centerInside"
+            android:contentDescription="Sebelumnya" />
+
+        <ImageButton
+            android:id="@+id/btn_play_pause"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1.2"
+            android:layout_marginRight="6dp"
+            android:background="@drawable/bg_notif_ctrl_primary"
+            android:src="@drawable/ic_notif_pause"
+            android:scaleType="centerInside"
+            android:contentDescription="Jeda atau Putar" />
+
+        <ImageButton
+            android:id="@+id/btn_next"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_notif_ctrl"
+            android:src="@drawable/ic_notif_next"
+            android:scaleType="centerInside"
+            android:contentDescription="Berikutnya" />
+    </LinearLayout>
+
+    <!-- Row 2: Hentikan directly below Prev / Pause / Next -->
+    <LinearLayout
+        android:id="@+id/btn_stop"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_notif_stop"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:clickable="true"
+        android:focusable="true">
+
+        <ImageView
+            android:layout_width="15dp"
+            android:layout_height="15dp"
+            android:src="@drawable/ic_notif_stop"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:text="Hentikan"
+            android:textColor="@color/murotal_notif_stop_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
+`,
+  'utf8'
+);
+
+// 3. Create keep.xml so Android resource shrinker never strips adzan audio, icons, or notif layouts
 fs.writeFileSync(
   path.join(rawDir, 'keep.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adzan,@raw/adzan_subuh,@drawable/ic_stat_ramadan,@drawable/splash,@drawable/ic_splash_logo" />
+    tools:keep="@raw/adzan,@raw/adzan_makkah,@raw/adzan_madinah,@raw/adzan_mishary,@raw/adzan_subuh,@drawable/ic_stat_ramadan,@drawable/splash,@drawable/ic_splash_logo,@drawable/ic_notif_prev,@drawable/ic_notif_next,@drawable/ic_notif_play,@drawable/ic_notif_pause,@drawable/ic_notif_stop,@drawable/bg_notif_ctrl,@drawable/bg_notif_ctrl_primary,@drawable/bg_notif_stop,@layout/notification_murotal_collapsed,@layout/notification_murotal_expanded" />
 `,
   'utf8'
 );
@@ -338,13 +649,7 @@ public class AdzanStopReceiver extends BroadcastReceiver {
   'utf8'
 );
 
-// 6. Write AdzanPlaybackService.java:
-//    - Uses dedicated MediaPlayer (USAGE_ALARM, setLooping(true)) instead of SystemUI RingtonePlayer.
-//    - Does NOT stop on volume button press (volume button adjusts alarm volume smoothly).
-//    - Does NOT stop when pulling down/touching the notification bar.
-//    - Starts foreground notification text AND MediaPlayer audio together instantaneously.
-//    - ongoing=false + setDeleteIntent + "Hentikan" action button => stops ONLY when
-//      user clicks "Hentikan" OR swipes the notification left or right.
+// 6. Write AdzanPlaybackService.java (now respects selected muadzin: makkah / madinah / mishary + subuh!)
 fs.writeFileSync(
   path.join(pkgDir, 'AdzanPlaybackService.java'),
   `package ${pkg};
@@ -356,6 +661,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
@@ -371,6 +677,9 @@ public class AdzanPlaybackService extends Service {
     public static final String CHANNEL_ADZAN = "ruang_ramadan_adzan_v2";
     public static final String CHANNEL_SUBUH = "ruang_ramadan_adzan_subuh_v2";
     public static final int DEFAULT_NOTIF_ID = 77001;
+    private static final String PREFS_NAME = "ruang_ramadan_prefs";
+    private static final String KEY_ADZAN_TRACK = "adzan_track";
+    private static final String KEY_ADZAN_VOLUME = "adzan_volume";
 
     private MediaPlayer mediaPlayer;
     private PowerManager.WakeLock wakeLock;
@@ -381,6 +690,32 @@ public class AdzanPlaybackService extends Service {
         return null;
     }
 
+    private String resolveTrackId(Intent intent) {
+        String fromIntent = intent != null ? intent.getStringExtra("adzanTrack") : null;
+        if (fromIntent != null && !fromIntent.trim().isEmpty()) {
+            return fromIntent.trim().toLowerCase();
+        }
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String saved = prefs.getString(KEY_ADZAN_TRACK, "makkah");
+        return saved != null && !saved.trim().isEmpty() ? saved.trim().toLowerCase() : "makkah";
+    }
+
+    private String resolveTrackLabel(String trackId, boolean isSubuh) {
+        if (isSubuh) return "Adzan Subuh";
+        if ("madinah".equals(trackId)) return "Masjid Nabawi (Madinah)";
+        if ("mishary".equals(trackId)) return "Mishary Rashid Alafasy";
+        return "Masjidil Haram (Makkah)";
+    }
+
+    private float resolveVolume(Intent intent) {
+        if (intent != null && intent.hasExtra("volume")) {
+            float v = intent.getFloatExtra("volume", -1f);
+            if (v > 0f) return Math.max(0.1f, Math.min(1.0f, v));
+        }
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        return Math.max(0.1f, Math.min(1.0f, prefs.getFloat(KEY_ADZAN_VOLUME, 0.85f)));
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
@@ -389,9 +724,21 @@ public class AdzanPlaybackService extends Service {
             return START_NOT_STICKY;
         }
 
+        // Pause/stop any active Murotal/Ruqyah playback so Adzan rings clearly
+        try {
+            Intent stopMurotal = new Intent(this, MurotalPlaybackService.class);
+            stopMurotal.setAction(MurotalPlaybackService.ACTION_STOP);
+            stopService(stopMurotal);
+        } catch (Exception ignored) {}
+
         int notifId = intent != null ? intent.getIntExtra("notifId", DEFAULT_NOTIF_ID) : DEFAULT_NOTIF_ID;
         if (notifId <= 0) notifId = DEFAULT_NOTIF_ID;
         currentNotifId = notifId;
+
+        boolean isSubuh = intent != null && intent.getBooleanExtra("isSubuh", false);
+        String trackId = resolveTrackId(intent);
+        float volume = resolveVolume(intent);
+        String muadzinLabel = resolveTrackLabel(trackId, isSubuh);
 
         String title = intent != null ? intent.getStringExtra("title") : null;
         if (title == null || title.trim().isEmpty()) {
@@ -399,21 +746,21 @@ public class AdzanPlaybackService extends Service {
         }
         String body = intent != null ? intent.getStringExtra("body") : null;
         if (body == null || body.trim().isEmpty()) {
-            body = "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.";
+            body = "Muadzin: " + muadzinLabel + ". Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.";
+        } else if (!body.contains(muadzinLabel)) {
+            body = body + " (" + muadzinLabel + ")";
         }
-        boolean isSubuh = intent != null && intent.getBooleanExtra("isSubuh", false);
 
         ensureSilentChannels();
         Notification notification = buildNotification(notifId, title, body, isSubuh);
 
-        // Post notification & start MediaPlayer back-to-back inside the same frame (zero gap)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(notifId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         } else {
             startForeground(notifId, notification);
         }
 
-        startLoopingAdzan(isSubuh);
+        startLoopingAdzan(trackId, isSubuh, volume);
         return START_NOT_STICKY;
     }
 
@@ -422,7 +769,6 @@ public class AdzanPlaybackService extends Service {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm == null) return;
 
-            // Silent high-priority channels so SystemUI ringtone never interrupts MediaPlayer
             if (nm.getNotificationChannel(CHANNEL_ADZAN) == null) {
                 NotificationChannel ch = new NotificationChannel(
                     CHANNEL_ADZAN,
@@ -489,7 +835,7 @@ public class AdzanPlaybackService extends Service {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(false)
             .setAutoCancel(false)
             .setSilent(false)
@@ -504,12 +850,23 @@ public class AdzanPlaybackService extends Service {
         return builder.build();
     }
 
-    private void startLoopingAdzan(boolean isSubuh) {
+    private void startLoopingAdzan(String trackId, boolean isSubuh, float volume) {
         releasePlayer();
         acquireWakeLock();
 
-        int resId = getResources().getIdentifier(isSubuh ? "adzan_subuh" : "adzan", "raw", getPackageName());
-        if (resId == 0) {
+        String rawName;
+        if (isSubuh) {
+            rawName = "adzan_subuh";
+        } else if ("madinah".equals(trackId)) {
+            rawName = "adzan_madinah";
+        } else if ("mishary".equals(trackId)) {
+            rawName = "adzan_mishary";
+        } else {
+            rawName = "adzan_makkah";
+        }
+
+        int resId = getResources().getIdentifier(rawName, "raw", getPackageName());
+        if (resId == 0 && !isSubuh) {
             resId = getResources().getIdentifier("adzan", "raw", getPackageName());
         }
         if (resId == 0) {
@@ -531,7 +888,7 @@ public class AdzanPlaybackService extends Service {
             mediaPlayer.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
             afd.close();
             mediaPlayer.setLooping(true);
-            mediaPlayer.setVolume(1.0f, 1.0f);
+            mediaPlayer.setVolume(volume, volume);
             mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                 stopAdzanAndSelf();
                 return true;
@@ -585,7 +942,7 @@ public class AdzanPlaybackService extends Service {
                 stopForeground(true);
             }
         } catch (Exception ignored) {}
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationManager nm = (NotificationManager) getSystemService(NotificationManager.class);
         if (nm != null) {
             nm.cancel(currentNotifId);
             nm.cancel(DEFAULT_NOTIF_ID);
@@ -595,8 +952,7 @@ public class AdzanPlaybackService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // Keep Adzan ringing even if the user closes the app from Recents;
-        // only "Hentikan" button or swiping the notification stops it.
+        // Keep Adzan ringing even if the user closes the app from Recents
     }
 
     @Override
@@ -609,17 +965,569 @@ public class AdzanPlaybackService extends Service {
   'utf8'
 );
 
-// 7. Write MainActivity.java with:
-//    - Single native splash screen ONLY (no secondary ImageView overlay)
-//    - Edge-to-edge transparent themed status/navigation bars (no grey scrim on Android 10-16)
-//    - Safe WindowInsets listener attached to android.R.id.content (NEVER DecorView!)
-//    - Silent high-priority Adzan channels (v2) & AdzanJsBridge (stopAdzan, setSystemBarsTheme, hideSplash)
+// 6b. Write MurotalStopReceiver.java & MurotalPlaybackService.java
+//     Native Android background streaming player for Murotal 30 Juz & Ruqyah Syar'iyyah
+//     with custom notification mini player: Prev | Pause/Play | Next, and Hentikan BELOW it!
+fs.writeFileSync(
+  path.join(pkgDir, 'MurotalStopReceiver.java'),
+  `package ${pkg};
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+
+public class MurotalStopReceiver extends BroadcastReceiver {
+    public static final String ACTION_PREV = "${pkg}.MUROTAL_PREV";
+    public static final String ACTION_TOGGLE = "${pkg}.MUROTAL_TOGGLE";
+    public static final String ACTION_NEXT = "${pkg}.MUROTAL_NEXT";
+    public static final String ACTION_STOP = "${pkg}.MUROTAL_STOP";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent == null || intent.getAction() == null) return;
+        String action = intent.getAction();
+        Intent svc = new Intent(context, MurotalPlaybackService.class);
+        svc.setAction(action);
+        try {
+            if (ACTION_STOP.equals(action)) {
+                svc.setAction(MurotalPlaybackService.ACTION_STOP);
+                context.startService(svc);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(svc);
+            } else {
+                context.startService(svc);
+            }
+        } catch (Exception ignored) {
+            try {
+                context.stopService(new Intent(context, MurotalPlaybackService.class));
+            } catch (Exception ignored2) {}
+        }
+    }
+}
+`,
+  'utf8'
+);
+
+fs.writeFileSync(
+  path.join(pkgDir, 'MurotalPlaybackService.java'),
+  `package ${pkg};
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.widget.RemoteViews;
+import androidx.core.app.NotificationCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public class MurotalPlaybackService extends Service {
+    public static final String CHANNEL_MUROTAL = "ruang_ramadan_murotal_v1";
+    public static final int NOTIF_ID = 78001;
+    public static final String ACTION_START = "${pkg}.MUROTAL_START";
+    public static final String ACTION_PREV = "${pkg}.MUROTAL_PREV";
+    public static final String ACTION_TOGGLE = "${pkg}.MUROTAL_TOGGLE";
+    public static final String ACTION_PAUSE = "${pkg}.MUROTAL_PAUSE";
+    public static final String ACTION_PLAY = "${pkg}.MUROTAL_PLAY";
+    public static final String ACTION_NEXT = "${pkg}.MUROTAL_NEXT";
+    public static final String ACTION_STOP = "${pkg}.MUROTAL_STOP";
+
+    private static volatile String lastStateJson = "{\\"active\\":false,\\"playing\\":false,\\"loading\\":false}";
+
+    private MediaPlayer mediaPlayer;
+    private PowerManager.WakeLock wakeLock;
+    private boolean isForeground = false;
+
+    private String mode = "juz";
+    private String reciterId = "ar.alafasy";
+    private String reciterName = "Syaikh Mishary Rashid Alafasy";
+    private String urlTemplate = "https://cdn.islamic.network/quran/audio/128/ar.alafasy/{ayah}.mp3";
+    private int selectedJuz = 1;
+    private int startAyah = 1;
+    private int endAyah = 148;
+    private int currentIndex = 0;
+    private boolean continuous = true;
+    private boolean repeatOne = false;
+    private boolean isPlaying = false;
+    private boolean isLoading = false;
+    private boolean isPrepared = false;
+    private JSONArray tracks = new JSONArray();
+    private JSONArray surahs = new JSONArray();
+
+    public static String getLastStateJson() {
+        return lastStateJson;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent != null ? intent.getAction() : null;
+        ensureChannel();
+
+        if (ACTION_STOP.equals(action)) {
+            stopAndCleanup();
+            return START_NOT_STICKY;
+        }
+
+        if (ACTION_START.equals(action) && intent != null) {
+            String payload = intent.getStringExtra("payload");
+            if (payload != null && !payload.trim().isEmpty()) {
+                loadPlaylist(payload);
+                playCurrent();
+                return START_STICKY;
+            }
+        }
+
+        if (ACTION_PREV.equals(action)) {
+            stepTrack(-1);
+            return START_STICKY;
+        }
+        if (ACTION_NEXT.equals(action)) {
+            stepTrack(1);
+            return START_STICKY;
+        }
+        if (ACTION_PAUSE.equals(action)) {
+            pauseCurrent();
+            return START_STICKY;
+        }
+        if (ACTION_PLAY.equals(action)) {
+            resumeCurrent();
+            return START_STICKY;
+        }
+        if (ACTION_TOGGLE.equals(action)) {
+            if (isPlaying) pauseCurrent();
+            else resumeCurrent();
+            return START_STICKY;
+        }
+
+        return START_NOT_STICKY;
+    }
+
+    private void loadPlaylist(String jsonStr) {
+        try {
+            JSONObject obj = new JSONObject(jsonStr);
+            mode = obj.optString("mode", "juz");
+            reciterId = obj.optString("reciterId", "ar.alafasy");
+            reciterName = obj.optString("reciterName", "Syaikh Mishary Rashid Alafasy");
+            urlTemplate = obj.optString(
+                "urlTemplate",
+                "https://cdn.islamic.network/quran/audio/128/" + reciterId + "/{ayah}.mp3"
+            );
+            selectedJuz = obj.optInt("selectedJuz", 1);
+            startAyah = obj.optInt("startAyah", 1);
+            endAyah = obj.optInt("endAyah", startAyah);
+            continuous = obj.optBoolean("continuous", true);
+            repeatOne = obj.optBoolean("repeatOne", false);
+            JSONArray t = obj.optJSONArray("tracks");
+            tracks = t != null ? t : new JSONArray();
+            JSONArray s = obj.optJSONArray("surahs");
+            surahs = s != null ? s : new JSONArray();
+            currentIndex = Math.max(0, obj.optInt("index", 0));
+            clampIndex();
+        } catch (Exception ignored) {}
+    }
+
+    public void updatePrefs(boolean cont, boolean rep) {
+        continuous = cont;
+        repeatOne = rep;
+        broadcastState(true);
+    }
+
+    private int getTotalCount() {
+        if ("juz".equals(mode)) {
+            return Math.max(1, endAyah - startAyah + 1);
+        }
+        return tracks.length();
+    }
+
+    private void clampIndex() {
+        int max = Math.max(0, getTotalCount() - 1);
+        if (currentIndex < 0) currentIndex = 0;
+        if (currentIndex > max) currentIndex = max;
+    }
+
+    private int getCurrentGlobalAyah() {
+        if ("juz".equals(mode)) {
+            return startAyah + currentIndex;
+        }
+        if (tracks.length() == 0) return 1;
+        JSONObject item = tracks.optJSONObject(currentIndex);
+        return item != null ? item.optInt("globalAyah", 1) : 1;
+    }
+
+    private String resolveSurahRef(int globalAyah) {
+        try {
+            for (int i = surahs.length() - 1; i >= 0; i--) {
+                JSONObject s = surahs.optJSONObject(i);
+                if (s != null && s.optInt("start", 1) <= globalAyah) {
+                    int num = globalAyah - s.optInt("start", 1) + 1;
+                    return s.optString("name", "Surah") + " · Ayat " + num;
+                }
+            }
+        } catch (Exception ignored) {}
+        return "Ayat " + globalAyah;
+    }
+
+    private String getCurrentBadge() {
+        if ("ruqyah".equals(mode)) {
+            JSONObject item = tracks.optJSONObject(currentIndex);
+            String cat = item != null ? item.optString("badge", "Ruqyah Syar'iyyah") : "Ruqyah Syar'iyyah";
+            return cat;
+        }
+        return "Murotal · Juz " + selectedJuz;
+    }
+
+    private String getCurrentTitle() {
+        if ("ruqyah".equals(mode)) {
+            JSONObject item = tracks.optJSONObject(currentIndex);
+            if (item != null) {
+                return item.optString("title", "Ayat Ruqyah");
+            }
+            return "Ruqyah Syar'iyyah";
+        }
+        return resolveSurahRef(getCurrentGlobalAyah());
+    }
+
+    private String getCurrentUrl() {
+        int ayah = getCurrentGlobalAyah();
+        return urlTemplate.replace("{ayah}", String.valueOf(ayah));
+    }
+
+    private void stepTrack(int delta) {
+        int total = getTotalCount();
+        if (total <= 0) return;
+        int next = currentIndex + delta;
+        if (next < 0) next = 0;
+        if (next >= total) next = total - 1;
+        currentIndex = next;
+        playCurrent();
+    }
+
+    private void pauseCurrent() {
+        if (mediaPlayer != null && isPrepared) {
+            try {
+                if (mediaPlayer.isPlaying()) mediaPlayer.pause();
+            } catch (Exception ignored) {}
+        }
+        isPlaying = false;
+        isLoading = false;
+        updateNotification();
+        broadcastState(true);
+    }
+
+    private void resumeCurrent() {
+        if (mediaPlayer != null && isPrepared) {
+            try {
+                mediaPlayer.start();
+                isPlaying = true;
+                isLoading = false;
+                updateNotification();
+                broadcastState(true);
+                return;
+            } catch (Exception ignored) {}
+        }
+        playCurrent();
+    }
+
+    private void playCurrent() {
+        if (getTotalCount() <= 0) return;
+        clampIndex();
+        releasePlayer();
+        acquireWakeLock();
+
+        isLoading = true;
+        isPlaying = false;
+        isPrepared = false;
+        updateNotification();
+        broadcastState(true);
+
+        try {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build();
+
+            mediaPlayer = new MediaPlayer();
+            mediaPlayer.setAudioAttributes(attrs);
+            mediaPlayer.setDataSource(getCurrentUrl());
+            mediaPlayer.setOnPreparedListener(mp -> {
+                isPrepared = true;
+                isLoading = false;
+                isPlaying = true;
+                try {
+                    mp.start();
+                } catch (Exception ignored) {
+                    isPlaying = false;
+                }
+                updateNotification();
+                broadcastState(true);
+            });
+            mediaPlayer.setOnCompletionListener(mp -> {
+                isPlaying = false;
+                isLoading = false;
+                if (repeatOne) {
+                    try {
+                        mp.seekTo(0);
+                        mp.start();
+                        isPlaying = true;
+                        updateNotification();
+                        broadcastState(true);
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                if (continuous && currentIndex + 1 < getTotalCount()) {
+                    currentIndex++;
+                    playCurrent();
+                } else {
+                    updateNotification();
+                    broadcastState(true);
+                }
+            });
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                isPlaying = false;
+                isLoading = false;
+                isPrepared = false;
+                updateNotification();
+                broadcastState(true);
+                return true;
+            });
+            mediaPlayer.prepareAsync();
+        } catch (Exception ignored) {
+            isPlaying = false;
+            isLoading = false;
+            isPrepared = false;
+            updateNotification();
+            broadcastState(true);
+        }
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm == null) return;
+            if (nm.getNotificationChannel(CHANNEL_MUROTAL) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_MUROTAL,
+                    "Pemutar Murotal & Ruqyah",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                ch.setDescription("Kontrol pemutaran Murotal 30 Juz dan Ruqyah Syar'iyyah di latar belakang");
+                ch.setSound(null, null);
+                ch.enableVibration(false);
+                ch.setShowBadge(false);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private PendingIntent makeActionPI(String action, int reqCode) {
+        Intent i = new Intent(this, MurotalStopReceiver.class);
+        i.setAction(action);
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            piFlags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getBroadcast(this, reqCode, i, piFlags);
+    }
+
+    private Notification buildNotification() {
+        String pkgName = getPackageName();
+        int smallIcon = getResources().getIdentifier("ic_stat_ramadan", "drawable", pkgName);
+        if (smallIcon == 0) smallIcon = android.R.drawable.ic_media_play;
+
+        int collapsedLayout = getResources().getIdentifier("notification_murotal_collapsed", "layout", pkgName);
+        int expandedLayout = getResources().getIdentifier("notification_murotal_expanded", "layout", pkgName);
+        int playIcon = getResources().getIdentifier("ic_notif_play", "drawable", pkgName);
+        int pauseIcon = getResources().getIdentifier("ic_notif_pause", "drawable", pkgName);
+
+        String title = getCurrentTitle();
+        String badge = getCurrentBadge();
+        String subtitle = isLoading ? "Memuat audio · " + reciterName : reciterName;
+
+        PendingIntent prevPI = makeActionPI(ACTION_PREV, 8101);
+        PendingIntent togglePI = makeActionPI(ACTION_TOGGLE, 8102);
+        PendingIntent nextPI = makeActionPI(ACTION_NEXT, 8103);
+        PendingIntent stopPI = makeActionPI(ACTION_STOP, 8104);
+
+        RemoteViews collapsed = new RemoteViews(pkgName, collapsedLayout);
+        collapsed.setTextViewText(getResources().getIdentifier("murotal_title", "id", pkgName), title);
+        collapsed.setTextViewText(getResources().getIdentifier("murotal_subtitle", "id", pkgName), subtitle);
+        collapsed.setImageViewResource(
+            getResources().getIdentifier("btn_play_pause", "id", pkgName),
+            (isPlaying || isLoading) ? pauseIcon : playIcon
+        );
+        collapsed.setOnClickPendingIntent(getResources().getIdentifier("btn_prev", "id", pkgName), prevPI);
+        collapsed.setOnClickPendingIntent(getResources().getIdentifier("btn_play_pause", "id", pkgName), togglePI);
+        collapsed.setOnClickPendingIntent(getResources().getIdentifier("btn_next", "id", pkgName), nextPI);
+
+        RemoteViews expanded = new RemoteViews(pkgName, expandedLayout);
+        expanded.setTextViewText(getResources().getIdentifier("murotal_badge", "id", pkgName), badge);
+        expanded.setTextViewText(getResources().getIdentifier("murotal_title", "id", pkgName), title);
+        expanded.setTextViewText(getResources().getIdentifier("murotal_subtitle", "id", pkgName), subtitle);
+        expanded.setImageViewResource(
+            getResources().getIdentifier("btn_play_pause", "id", pkgName),
+            (isPlaying || isLoading) ? pauseIcon : playIcon
+        );
+        expanded.setOnClickPendingIntent(getResources().getIdentifier("btn_prev", "id", pkgName), prevPI);
+        expanded.setOnClickPendingIntent(getResources().getIdentifier("btn_play_pause", "id", pkgName), togglePI);
+        expanded.setOnClickPendingIntent(getResources().getIdentifier("btn_next", "id", pkgName), nextPI);
+        expanded.setOnClickPendingIntent(getResources().getIdentifier("btn_stop", "id", pkgName), stopPI);
+
+        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) piFlags |= PendingIntent.FLAG_IMMUTABLE;
+        Intent openApp = getPackageManager().getLaunchIntentForPackage(pkgName);
+        if (openApp != null) {
+            openApp.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        }
+        PendingIntent contentIntent = openApp != null
+            ? PendingIntent.getActivity(this, 8100, openApp, piFlags)
+            : null;
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_MUROTAL)
+            .setSmallIcon(smallIcon)
+            .setContentTitle(title)
+            .setContentText(subtitle)
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(collapsed)
+            .setCustomBigContentView(expanded)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true)
+            .setOngoing(isPlaying || isLoading)
+            .setAutoCancel(false)
+            .setSilent(true)
+            .setDeleteIntent(stopPI);
+
+        if (contentIntent != null) {
+            builder.setContentIntent(contentIntent);
+        }
+        return builder.build();
+    }
+
+    private void updateNotification() {
+        Notification notification = buildNotification();
+        if (!isForeground) {
+            isForeground = true;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIF_ID, notification);
+            }
+        } else {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.notify(NOTIF_ID, notification);
+        }
+    }
+
+    private void broadcastState(boolean active) {
+        try {
+            JSONObject obj = new JSONObject();
+            obj.put("active", active);
+            obj.put("mode", mode);
+            obj.put("reciterId", reciterId);
+            obj.put("reciterName", reciterName);
+            obj.put("selectedJuz", selectedJuz);
+            obj.put("index", currentIndex);
+            obj.put("globalAyah", getCurrentGlobalAyah());
+            obj.put("playing", isPlaying);
+            obj.put("loading", isLoading);
+            obj.put("continuous", continuous);
+            obj.put("repeatOne", repeatOne);
+            obj.put("title", getCurrentTitle());
+            obj.put("badge", getCurrentBadge());
+            lastStateJson = obj.toString();
+        } catch (Exception ignored) {}
+        MainActivity.pushMurotalStateToWeb(lastStateJson);
+    }
+
+    private void acquireWakeLock() {
+        try {
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "${pkg}:MurotalWakeLock");
+                }
+            }
+            if (wakeLock != null && !wakeLock.isHeld()) {
+                wakeLock.acquire(4 * 60 * 60 * 1000L);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void releasePlayer() {
+        if (mediaPlayer != null) {
+            try {
+                if (mediaPlayer.isPlaying()) mediaPlayer.stop();
+            } catch (Exception ignored) {}
+            try {
+                mediaPlayer.release();
+            } catch (Exception ignored) {}
+            mediaPlayer = null;
+        }
+        isPrepared = false;
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) {}
+    }
+
+    private void stopAndCleanup() {
+        releasePlayer();
+        isPlaying = false;
+        isLoading = false;
+        isForeground = false;
+        broadcastState(false);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(STOP_FOREGROUND_REMOVE);
+            } else {
+                stopForeground(true);
+            }
+        } catch (Exception ignored) {}
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (nm != null) nm.cancel(NOTIF_ID);
+        stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep playing Murotal/Ruqyah smoothly in background
+    }
+
+    @Override
+    public void onDestroy() {
+        releasePlayer();
+        isForeground = false;
+        super.onDestroy();
+    }
+}
+`,
+  'utf8'
+);
+
+// 7. Write MainActivity.java with AdzanJsBridge (muadzin settings + Murotal/Ruqyah background service bridge)
 if (mainActivityPath) {
   const updatedJava = `package ${pkg};
 
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
@@ -635,12 +1543,29 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.lang.ref.WeakReference;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private static final String PREFS_NAME = "ruang_ramadan_prefs";
     private static final String KEY_IS_DARK = "is_dark";
+    private static final String KEY_ADZAN_TRACK = "adzan_track";
+    private static final String KEY_ADZAN_VOLUME = "adzan_volume";
+    private static WeakReference<WebView> activeWebViewRef = new WeakReference<>(null);
     private int lastTopDp = 0;
     private int lastBottomDp = 0;
+
+    public static void pushMurotalStateToWeb(String jsonState) {
+        WebView wv = activeWebViewRef.get();
+        if (wv == null || jsonState == null) return;
+        String safeJson = JSONObject.quote(jsonState);
+        String js = "if(window.__onMurotalNativeState){try{window.__onMurotalNativeState(JSON.parse(" + safeJson + "));}catch(e){}}";
+        wv.post(() -> {
+            try {
+                wv.evaluateJavascript(js, null);
+            } catch (Exception ignored) {}
+        });
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -657,6 +1582,7 @@ public class MainActivity extends BridgeActivity {
         try {
             if (bridge != null && bridge.getWebView() != null) {
                 WebView webView = bridge.getWebView();
+                activeWebViewRef = new WeakReference<>(webView);
                 webView.addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
                 webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 350);
                 webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 1200);
@@ -668,8 +1594,12 @@ public class MainActivity extends BridgeActivity {
     public void onResume() {
         super.onResume();
         try {
+            if (bridge != null && bridge.getWebView() != null) {
+                activeWebViewRef = new WeakReference<>(bridge.getWebView());
+            }
             applySystemBars(getSavedDarkMode());
             pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp);
+            pushMurotalStateToWeb(MurotalPlaybackService.getLastStateJson());
         } catch (Exception ignored) {}
     }
 
@@ -709,7 +1639,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     private void setupWindowInsetsBridge() {
-        // Attach to android.R.id.content (NEVER DecorView!) so system splash is never disrupted
         View content = findViewById(android.R.id.content);
         if (content == null) return;
         float density = getResources().getDisplayMetrics().density;
@@ -744,10 +1673,83 @@ public class MainActivity extends BridgeActivity {
 
     private class AdzanJsBridge {
         @JavascriptInterface
+        public void setAdzanSettings(String trackId, String mode, float volume) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String cleanTrack = (trackId != null && !trackId.trim().isEmpty())
+                ? trackId.trim().toLowerCase()
+                : "makkah";
+            float cleanVol = Math.max(0.1f, Math.min(1.0f, volume));
+            prefs.edit()
+                .putString(KEY_ADZAN_TRACK, cleanTrack)
+                .putFloat(KEY_ADZAN_VOLUME, cleanVol)
+                .apply();
+        }
+
+        @JavascriptInterface
+        public void previewAdzan(String trackId, float volume, boolean isSubuh) {
+            String cleanTrack = (trackId != null && !trackId.trim().isEmpty())
+                ? trackId.trim().toLowerCase()
+                : "makkah";
+            float cleanVol = Math.max(0.1f, Math.min(1.0f, volume));
+            Intent svc = new Intent(MainActivity.this, AdzanPlaybackService.class);
+            svc.setAction(AdzanPlaybackService.ACTION_START);
+            svc.putExtra("notifId", AdzanPlaybackService.DEFAULT_NOTIF_ID);
+            svc.putExtra("title", isSubuh ? "Uji Adzan Subuh" : "Uji Suara Adzan");
+            svc.putExtra("isSubuh", isSubuh);
+            svc.putExtra("adzanTrack", cleanTrack);
+            svc.putExtra("volume", cleanVol);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        }
+
+        @JavascriptInterface
         public void stopAdzan() {
             AdzanStopReceiver receiver = new AdzanStopReceiver();
-            android.content.Intent i = new android.content.Intent(AdzanStopReceiver.ACTION_STOP_ADZAN);
+            Intent i = new Intent(AdzanStopReceiver.ACTION_STOP_ADZAN);
             receiver.onReceive(MainActivity.this, i);
+        }
+
+        @JavascriptInterface
+        public void startMurotalPlaylist(String payloadJson) {
+            Intent svc = new Intent(MainActivity.this, MurotalPlaybackService.class);
+            svc.setAction(MurotalPlaybackService.ACTION_START);
+            svc.putExtra("payload", payloadJson);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        }
+
+        @JavascriptInterface
+        public void controlMurotal(String action) {
+            if (action == null) return;
+            String a = action.trim().toLowerCase();
+            Intent svc = new Intent(MainActivity.this, MurotalPlaybackService.class);
+            if ("prev".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_PREV);
+            else if ("next".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_NEXT);
+            else if ("pause".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_PAUSE);
+            else if ("play".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_PLAY);
+            else if ("toggle".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_TOGGLE);
+            else if ("stop".equals(a)) svc.setAction(MurotalPlaybackService.ACTION_STOP);
+            else return;
+            try {
+                if ("stop".equals(a)) {
+                    startService(svc);
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(svc);
+                } else {
+                    startService(svc);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public String getMurotalState() {
+            return MurotalPlaybackService.getLastStateJson();
         }
 
         @JavascriptInterface
@@ -799,7 +1801,7 @@ public class MainActivity extends BridgeActivity {
 }
 `;
   fs.writeFileSync(mainActivityPath, updatedJava, 'utf8');
-  console.log('MainActivity.java dikonfigurasi: satu splash native saja, edge-to-edge themed bars, content insets, silent channels v2.');
+  console.log('MainActivity.java dikonfigurasi: multi-muadzin Adzan bridge & Murotal background service bridge.');
 }
 
 // 8. Patch AndroidManifest.xml with permissions, AdzanPlaybackService & AdzanStopReceiver
@@ -847,8 +1849,29 @@ if (fs.existsSync(manifestPath)) {
     );
   }
 
+  if (!manifest.includes('android:name=".MurotalPlaybackService"')) {
+    manifest = manifest.replace(
+      '</application>',
+      `        <service
+            android:name=".MurotalPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver
+            android:name=".MurotalStopReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="${pkg}.MUROTAL_PREV" />
+                <action android:name="${pkg}.MUROTAL_TOGGLE" />
+                <action android:name="${pkg}.MUROTAL_NEXT" />
+                <action android:name="${pkg}.MUROTAL_STOP" />
+            </intent-filter>
+        </receiver>
+    </application>`
+    );
+  }
+
   fs.writeFileSync(manifestPath, manifest, 'utf8');
-  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService (mediaPlayback) & AdzanStopReceiver.');
+  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService & MurotalPlaybackService (mediaPlayback).');
 }
 
 // 9. Patch Capacitor 9 Kotlin plugin files to delegate ruang_ramadan_adzan* directly
@@ -880,6 +1903,7 @@ if (fs.existsSync(timedPubPath)) {
         if (chId.startsWith("ruang_ramadan_adzan")) {
             val adzanTitle = notificationJson?.getString("title") ?: notification.extras?.getString(Notification.EXTRA_TITLE) ?: "Waktu Sholat Telah Tiba"
             val adzanBody = notificationJson?.getString("body") ?: notification.extras?.getString(Notification.EXTRA_TEXT) ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan."
+            val adzanTrack = try { notificationJson?.optJSONObject("extra")?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
             val isSubuh = chId.contains("subuh")
             val svcIntent = Intent()
             svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
@@ -888,6 +1912,7 @@ if (fs.existsSync(timedPubPath)) {
             svcIntent.putExtra("title", adzanTitle)
             svcIntent.putExtra("body", adzanBody)
             svcIntent.putExtra("isSubuh", isSubuh)
+            if (adzanTrack.isNotEmpty()) svcIntent.putExtra("adzanTrack", adzanTrack)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(svcIntent)
             } else {
@@ -898,7 +1923,7 @@ if (fs.existsSync(timedPubPath)) {
         }`
       );
       fs.writeFileSync(timedPubPath, kt, 'utf8');
-      console.log('TimedNotificationPublisher.kt dipatch: alarm background langsung menjalankan AdzanPlaybackService.');
+      console.log('TimedNotificationPublisher.kt dipatch: alarm background langsung menjalankan AdzanPlaybackService dengan muadzin pilihan.');
     }
   }
 }
@@ -912,6 +1937,7 @@ if (fs.existsSync(capNotifManagerPath)) {
       kt = kt.replace(
         anchor,
         `if (channelId.startsWith("ruang_ramadan_adzan")) {
+                val adzanTrack = try { localNotification.extra?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
                 val svcIntent = Intent()
                 svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
                 svcIntent.action = "${pkg}.ACTION_START_ADZAN"
@@ -919,6 +1945,7 @@ if (fs.existsSync(capNotifManagerPath)) {
                 svcIntent.putExtra("title", localNotification.title ?: "Waktu Sholat Telah Tiba")
                 svcIntent.putExtra("body", localNotification.body ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.")
                 svcIntent.putExtra("isSubuh", channelId.contains("subuh"))
+                if (adzanTrack.isNotEmpty()) svcIntent.putExtra("adzanTrack", adzanTrack)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     context.startForegroundService(svcIntent)
                 } else {
@@ -929,7 +1956,7 @@ if (fs.existsSync(capNotifManagerPath)) {
             }`
       );
       fs.writeFileSync(capNotifManagerPath, kt, 'utf8');
-      console.log('LocalNotificationManager.kt dipatch: notifikasi langsung menjalankan AdzanPlaybackService.');
+      console.log('LocalNotificationManager.kt dipatch: notifikasi langsung menjalankan AdzanPlaybackService dengan muadzin pilihan.');
     }
   }
 }

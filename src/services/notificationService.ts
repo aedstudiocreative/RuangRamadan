@@ -279,6 +279,48 @@ export async function hideNativeSplash() {
   }
 }
 
+interface NativeAdzanBridge {
+  setAdzanSettings?: (trackId: string, mode: string, volume: number) => void;
+  previewAdzan?: (trackId: string, volume: number, isSubuh: boolean) => void;
+  stopAdzan?: () => void;
+}
+
+function getNativeAdzanBridge(): NativeAdzanBridge | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as {RuangRamadanAdzan?: NativeAdzanBridge}).RuangRamadanAdzan;
+}
+
+export function syncNativeAdzanSettings(settings: NotificationSettings) {
+  if (!isNativeAndroidApp()) return;
+  try {
+    getNativeAdzanBridge()?.setAdzanSettings?.(
+      settings.adzanTrack,
+      settings.adzanMode,
+      settings.volume
+    );
+  } catch {
+    // ignore if bridge unavailable
+  }
+}
+
+export function previewNativeAdzan(
+  trackId: AdzanTrackId,
+  volume: number,
+  isSubuh = false
+): boolean {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    const bridge = getNativeAdzanBridge();
+    if (!bridge?.previewAdzan) return false;
+    bridge.setAdzanSettings?.(trackId, 'full', volume);
+    bridge.previewAdzan(trackId, volume, isSubuh);
+    emitAdzanState(true);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Play full authentic Adzan audio instantly using preloaded buffer when available.
  * When loopUntilStopped is true, playback loops continuously until user clicks "Hentikan".
@@ -396,6 +438,8 @@ export async function syncNativeAdzanAlarms(
 ): Promise<number> {
   if (!isNativeAndroidApp()) return 0;
 
+  syncNativeAdzanSettings(settings);
+
   try {
     const pending = await LocalNotifications.getPending();
     if (pending.notifications.length > 0) {
@@ -480,7 +524,7 @@ export async function syncNativeAdzanAlarms(
           title,
           body,
           channelId: isSubuh ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
-          sound: isSubuh ? 'adzan_subuh.mp3' : 'adzan.mp3',
+          sound: isSubuh ? 'adzan_subuh.mp3' : `adzan_${settings.adzanTrack}.mp3`,
           smallIcon: 'ic_stat_ramadan',
           iconColor: '#045946',
           actionTypeId: ADZAN_ACTION_TYPE_ID,
@@ -491,7 +535,7 @@ export async function syncNativeAdzanAlarms(
             at: alarmDate,
             allowWhileIdle: true,
           },
-          extra: {prayer, timeStr, locationLabel},
+          extra: {prayer, timeStr, locationLabel, adzanTrack: settings.adzanTrack},
         });
       }
     }
@@ -543,6 +587,7 @@ export async function dispatchPrayerNotification(
 
   if (isNativeAndroidApp()) {
     try {
+      getNativeAdzanBridge()?.setAdzanSettings?.(adzanTrack, adzanMode, volume);
       const notifId = Math.floor(Date.now() % 1000000);
       activeAdzanNotificationIds.push(notifId);
       // Launch native MediaPlayer AdzanPlaybackService + notification instantaneously
@@ -553,7 +598,7 @@ export async function dispatchPrayerNotification(
             title,
             body,
             channelId: prayer === 'subuh' ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
-            sound: prayer === 'subuh' ? 'adzan_subuh.mp3' : 'adzan.mp3',
+            sound: prayer === 'subuh' ? 'adzan_subuh.mp3' : `adzan_${adzanTrack}.mp3`,
             smallIcon: 'ic_stat_ramadan',
             iconColor: '#045946',
             actionTypeId: ADZAN_ACTION_TYPE_ID,
@@ -561,6 +606,7 @@ export async function dispatchPrayerNotification(
             autoCancel: false,
             foreground: true,
             schedule: {at: new Date(Date.now()), allowWhileIdle: true},
+            extra: {prayer, timeStr: prayerTime, locationLabel, adzanTrack},
           },
         ],
       });
