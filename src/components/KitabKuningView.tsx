@@ -11,19 +11,23 @@ import {
   Loader2,
   Search,
   Sparkles,
+  X,
 } from 'lucide-react';
 import {
   fetchKitabCatalog,
   fetchKitabMetadata,
   fetchKitabPagesChunk,
   fetchKitabToc,
+  FootnoteItem,
   getCachedTitleId,
   KitabBookEntry,
   KitabCatalog,
   KitabMetadata,
   KitabPage,
   KitabTocItem,
+  parseFootnoteItems,
   translateArabicToIndonesian,
+  translateFootnoteItems,
   translateTitlesBatch,
 } from '../services/libraryApi';
 
@@ -81,7 +85,17 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
   const [showToc, setShowToc] = useState(false);
   const [pages, setPages] = useState<KitabPage[]>([]);
   const [pageTransMap, setPageTransMap] = useState<
-    Record<number, {body?: string; footnotes?: string; loading?: boolean; error?: boolean}>
+    Record<
+      number,
+      {
+        body?: string;
+        footnoteItems?: FootnoteItem[];
+        footnotesLoading?: boolean;
+        footnotesError?: boolean;
+        loading?: boolean;
+        error?: boolean;
+      }
+    >
   >({});
   const [nextByte, setNextByte] = useState(0);
   const [hasMorePages, setHasMorePages] = useState(false);
@@ -276,25 +290,40 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     const bookIdAtStart = selectedBook.id;
     const existing = pageTransMap[page.page_id];
     if (existing?.loading || existing?.body) return;
+    const hasFootnotes = Boolean(page.footnotes && page.footnotes.trim().length > 0);
 
     setPageTransMap((prev) => ({
       ...prev,
-      [page.page_id]: {...prev[page.page_id], loading: true, error: false},
+      [page.page_id]: {
+        ...prev[page.page_id],
+        loading: true,
+        footnotesLoading: hasFootnotes,
+        footnotesError: false,
+        error: false,
+      },
     }));
 
     try {
-      const [bodyId, footId] = await Promise.all([
+      const [bodyResult, footResult] = await Promise.allSettled([
         translateArabicToIndonesian(page.body),
-        page.footnotes && page.footnotes.trim().length > 0
-          ? translateArabicToIndonesian(page.footnotes).catch(() => '')
-          : Promise.resolve(''),
+        hasFootnotes ? translateFootnoteItems(page.footnotes!) : Promise.resolve([] as FootnoteItem[]),
       ]);
       if (activeBookIdRef.current !== bookIdAtStart) return;
+      if (bodyResult.status === 'rejected') throw bodyResult.reason;
+
+      const footnoteItems =
+        hasFootnotes && footResult.status === 'fulfilled' && footResult.value.length > 0
+          ? footResult.value
+          : undefined;
+      const footnotesError = hasFootnotes && footResult.status === 'rejected';
+
       setPageTransMap((prev) => ({
         ...prev,
         [page.page_id]: {
-          body: bodyId,
-          footnotes: footId || undefined,
+          body: bodyResult.value,
+          footnoteItems,
+          footnotesLoading: false,
+          footnotesError,
           loading: false,
           error: false,
         },
@@ -303,7 +332,35 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
       if (activeBookIdRef.current !== bookIdAtStart) return;
       setPageTransMap((prev) => ({
         ...prev,
-        [page.page_id]: {loading: false, error: true},
+        [page.page_id]: {loading: false, footnotesLoading: false, error: true},
+      }));
+    }
+  };
+
+  const retryFootnotes = async (page: KitabPage) => {
+    if (!selectedBook || !page.footnotes || !page.footnotes.trim()) return;
+    const bookIdAtStart = selectedBook.id;
+    setPageTransMap((prev) => ({
+      ...prev,
+      [page.page_id]: {...prev[page.page_id], footnotesLoading: true, footnotesError: false},
+    }));
+    try {
+      const items = await translateFootnoteItems(page.footnotes);
+      if (activeBookIdRef.current !== bookIdAtStart) return;
+      setPageTransMap((prev) => ({
+        ...prev,
+        [page.page_id]: {
+          ...prev[page.page_id],
+          footnoteItems: items.length > 0 ? items : undefined,
+          footnotesLoading: false,
+          footnotesError: false,
+        },
+      }));
+    } catch {
+      if (activeBookIdRef.current !== bookIdAtStart) return;
+      setPageTransMap((prev) => ({
+        ...prev,
+        [page.page_id]: {...prev[page.page_id], footnotesLoading: false, footnotesError: true},
       }));
     }
   };
@@ -409,15 +466,33 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
   };
 
   const copyPage = async (page: KitabPage) => {
-    const tr = pageTransMap[page.page_id]?.body;
+    const tr = pageTransMap[page.page_id];
     const titleLabel =
       selectedBook?.titleId ||
       (selectedBook ? translatedTitles[selectedBook.title] || getCachedTitleId(selectedBook.title) : '') ||
       selectedBook?.title ||
       '';
-    const content = tr
-      ? `${page.body}\n\nTerjemahan Bahasa Indonesia:\n${tr}\n\n— ${titleLabel} (Hlm. ${page.page_num})`
-      : `${page.body}\n\n— ${titleLabel} (Hlm. ${page.page_num})`;
+    const parts: string[] = [page.body];
+    const arNotes = page.footnotes ? parseFootnoteItems(page.footnotes) : [];
+    if (arNotes.length > 0) {
+      parts.push(
+        `Catatan kaki (Arab):\n${arNotes
+          .map((it) => (it.marker ? `[${it.marker}] ${it.text}` : it.text))
+          .join('\n')}`
+      );
+    }
+    if (tr?.body) {
+      parts.push(`Terjemahan Bahasa Indonesia:\n${tr.body}`);
+    }
+    if (tr?.footnoteItems && tr.footnoteItems.length > 0) {
+      parts.push(
+        `Catatan kaki (Terjemahan ID):\n${tr.footnoteItems
+          .map((it) => (it.marker ? `[${it.marker}] ${it.text}` : it.text))
+          .join('\n')}`
+      );
+    }
+    parts.push(`— ${titleLabel} (Hlm. ${page.page_num})`);
+    const content = parts.join('\n\n');
     try {
       await navigator.clipboard.writeText(content);
       setCopiedPageId(page.page_id);
@@ -654,10 +729,21 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
           <div className="space-y-4">
             {pages.map((page) => {
               const tr = pageTransMap[page.page_id];
+              const arabicFootnoteItems =
+                page.footnotes && page.footnotes.trim().length > 0
+                  ? parseFootnoteItems(page.footnotes)
+                  : [];
+              const hasFootnotes = arabicFootnoteItems.length > 0;
+              const bodyParagraphs = tr?.body
+                ? tr.body
+                    .split(/\n{2,}/)
+                    .map((p) => p.trim())
+                    .filter(Boolean)
+                : [];
               return (
                 <article
                   key={page.page_id}
-                  className="ramadan-panel rounded-3xl p-5 sm:p-6 space-y-3.5"
+                  className="ramadan-panel rounded-3xl p-5 sm:p-6 space-y-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--line)]">
                     <span className="font-mono-num text-[12px] font-bold text-[var(--mint)]">
@@ -690,29 +776,60 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                   </div>
 
                   {showArabic && (
-                    <p
-                      dir="rtl"
-                      className={`font-arabic ${arabicClass} text-right text-[var(--text)] leading-[2.1] whitespace-pre-line`}
-                    >
-                      {page.body}
-                    </p>
+                    page.blocks && page.blocks.length > 0 ? (
+                      <div dir="rtl" className="space-y-3 text-right">
+                        {page.blocks.map((block, bIdx) =>
+                          block.type === 'heading' ? (
+                            <h4
+                              key={bIdx}
+                              className={`font-arabic ${arabicClass} font-bold text-[var(--gold)] leading-[1.7] ${
+                                bIdx > 0 ? 'pt-3 border-t border-dashed border-[var(--line)]' : ''
+                              }`}
+                            >
+                              {block.content}
+                            </h4>
+                          ) : (
+                            <p
+                              key={bIdx}
+                              className={`font-arabic ${arabicClass} text-[var(--text)] leading-[2.1] whitespace-pre-line`}
+                            >
+                              {block.content}
+                            </p>
+                          )
+                        )}
+                      </div>
+                    ) : (
+                      <p
+                        dir="rtl"
+                        className={`font-arabic ${arabicClass} text-right text-[var(--text)] leading-[2.1] whitespace-pre-line`}
+                      >
+                        {page.body}
+                      </p>
+                    )
                   )}
 
                   {showIdTrans && (
-                    <div className={showArabic ? 'pt-3 border-t border-[var(--line)] space-y-2' : 'space-y-2'}>
-                      <p className="text-[11px] font-bold text-[var(--gold)] inline-flex items-center gap-1">
-                        <Languages className="w-3 h-3" />
+                    <div className={showArabic ? 'pt-3.5 border-t border-[var(--line)] space-y-2.5' : 'space-y-2.5'}>
+                      <p className="text-[11px] font-bold text-[var(--gold)] inline-flex items-center gap-1.5">
+                        <Languages className="w-3.5 h-3.5" />
                         <span>Terjemahan Bahasa Indonesia</span>
                       </p>
                       {tr?.loading ? (
-                        <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--muted)]">
+                        <p className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--gold)]" />
                           <span>Menerjemahkan halaman ke Bahasa Indonesia...</span>
                         </p>
-                      ) : tr?.body ? (
-                        <p className="text-[14.5px] font-semibold text-[var(--text)] leading-[1.8] whitespace-pre-line">
-                          {tr.body}
-                        </p>
+                      ) : bodyParagraphs.length > 0 ? (
+                        <div className="space-y-2.5 text-left">
+                          {bodyParagraphs.map((para, pIdx) => (
+                            <p
+                              key={pIdx}
+                              className="text-[14.5px] font-medium text-[var(--text)] leading-[1.85] whitespace-pre-line"
+                            >
+                              {para}
+                            </p>
+                          ))}
+                        </div>
                       ) : tr?.error ? (
                         <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--muted)]">
                           <span>Terjemahan gagal dimuat.</span>
@@ -725,26 +842,110 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                           </button>
                         </div>
                       ) : (
-                        <p className="text-[12.5px] font-semibold text-[var(--muted)]">
+                        <p className="text-[12.5px] font-medium text-[var(--muted)]">
                           Ketuk tombol “Terjemahkan” di atas untuk menampilkan terjemahan halaman ini.
                         </p>
                       )}
                     </div>
                   )}
 
-                  {showArabic && page.footnotes && page.footnotes.trim().length > 0 && (
-                    <p
-                      dir="rtl"
-                      className="font-arabic text-[16px] font-semibold text-[var(--muted)] text-right leading-[1.9] pt-3 border-t border-[var(--line)] whitespace-pre-line"
+                  {hasFootnotes && (showArabic || showIdTrans) && (
+                    <aside
+                      aria-label="Catatan kaki"
+                      className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)]/80 p-3.5 sm:p-4 space-y-3"
                     >
-                      {page.footnotes}
-                    </p>
-                  )}
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--line)]">
+                        <span className="text-[11px] font-bold tracking-wide text-[var(--muted)] uppercase">
+                          Catatan Kaki
+                        </span>
+                        <span className="font-mono-num text-[11px] font-semibold text-[var(--muted)]">
+                          {arabicFootnoteItems.length} catatan
+                        </span>
+                      </div>
 
-                  {showIdTrans && tr?.footnotes && (
-                    <p className="text-[12.5px] font-semibold text-[var(--muted)] leading-relaxed pt-2 border-t border-dashed border-[var(--line)] whitespace-pre-line">
-                      Catatan kaki: {tr.footnotes}
-                    </p>
+                      {showArabic && (
+                        <ul className="space-y-2.5">
+                          {arabicFootnoteItems.map((item, fIdx) => (
+                            <li
+                              key={`ar-${fIdx}`}
+                              dir="rtl"
+                              className="flex items-start gap-2.5 text-right"
+                            >
+                              {item.marker ? (
+                                <span className="min-w-[24px] h-[22px] px-1.5 mt-1 rounded-md border border-[var(--line-strong)] bg-[var(--active-bg)] text-[var(--mint)] font-mono-num text-[11px] font-bold grid place-items-center shrink-0">
+                                  {item.marker}
+                                </span>
+                              ) : (
+                                <span
+                                  aria-hidden="true"
+                                  className="w-1.5 h-1.5 mt-3 rounded-full bg-[var(--mint)]/70 shrink-0"
+                                />
+                              )}
+                              <p className="font-arabic text-[16px] font-medium text-[var(--muted)] leading-[1.9] whitespace-pre-line flex-1 min-w-0">
+                                {item.text}
+                              </p>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {showIdTrans && (
+                        <div
+                          className={
+                            showArabic
+                              ? 'pt-3 border-t border-dashed border-[var(--line)] space-y-2.5'
+                              : 'space-y-2.5'
+                          }
+                        >
+                          <p className="text-[11px] font-bold text-[var(--gold)] inline-flex items-center gap-1">
+                            <Languages className="w-3 h-3" />
+                            <span>Terjemahan Catatan (ID)</span>
+                          </p>
+
+                          {tr?.loading || tr?.footnotesLoading ? (
+                            <p className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[var(--muted)]">
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--gold)]" />
+                              <span>Menerjemahkan catatan kaki...</span>
+                            </p>
+                          ) : tr?.footnoteItems && tr.footnoteItems.length > 0 ? (
+                            <ul className="space-y-2.5 text-left">
+                              {tr.footnoteItems.map((item, fIdx) => (
+                                <li key={`id-${fIdx}`} className="flex items-start gap-2.5">
+                                  {item.marker ? (
+                                    <span className="min-w-[24px] h-[22px] px-1.5 mt-0.5 rounded-md border border-[var(--gold)]/40 bg-[var(--gold-soft)] text-[var(--gold)] font-mono-num text-[11px] font-bold grid place-items-center shrink-0">
+                                      {item.marker}
+                                    </span>
+                                  ) : (
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-1.5 h-1.5 mt-2.5 rounded-full bg-[var(--gold)]/80 shrink-0"
+                                    />
+                                  )}
+                                  <p className="text-[13px] font-normal text-[var(--text)]/90 leading-[1.75] whitespace-pre-line flex-1 min-w-0">
+                                    {item.text}
+                                  </p>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : tr?.footnotesError ? (
+                            <div className="flex items-center gap-2 text-[12.5px] font-medium text-[var(--muted)]">
+                              <span>Terjemahan catatan kaki gagal dimuat.</span>
+                              <button
+                                type="button"
+                                onClick={() => retryFootnotes(page)}
+                                className="text-[var(--mint)] font-semibold underline"
+                              >
+                                Coba lagi
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="text-[12px] font-medium text-[var(--muted)]">
+                              Ketuk tombol “Terjemahkan” di atas untuk menerjemahkan catatan kaki.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </aside>
                   )}
                 </article>
               );
@@ -824,58 +1025,85 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
         </div>
       ) : (
         <>
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              {DISCIPLINE_ORDER.map(({id, label}) => {
-                const count = groupCounts[id] || 0;
-                const active = activeGroup === id;
-                const isHikmah = id === 'hikmah';
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      setActiveGroup(id);
-                      setActiveSubIdx(null);
-                      setActiveHikmahCat(null);
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-[12px] font-bold transition-colors whitespace-nowrap ${
-                      active
-                        ? isHikmah
-                          ? 'bg-[var(--gold-soft)] border-[var(--gold)]/60 text-[var(--gold)]'
-                          : 'bg-[var(--active-bg)] border-[var(--line-strong)] text-[var(--mint)]'
-                        : isHikmah
-                          ? 'bg-[var(--panel)] border-[var(--gold)]/40 text-[var(--gold)] hover:bg-[var(--gold-soft)]/60'
-                          : 'bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
-                    }`}
-                  >
-                    {isHikmah && <Sparkles className="w-3.5 h-3.5" />}
-                    <span>{label}</span>
-                    <span className="font-mono-num text-[10.5px] opacity-80">
-                      ({count.toLocaleString('id-ID')})
-                    </span>
-                  </button>
-                );
-              })}
+          {/* Tidy single-row horizontal scrollable discipline tabs (matching Do'a menu) */}
+          <nav
+            aria-label="Kategori Kitab Kuning"
+            className="flex items-center gap-1.5 p-1.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] overflow-x-auto"
+          >
+            {DISCIPLINE_ORDER.map(({id, label}) => {
+              const active = activeGroup === id;
+              const isHikmah = id === 'hikmah';
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setActiveGroup(id);
+                    setActiveSubIdx(null);
+                    setActiveHikmahCat(null);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? isHikmah
+                        ? 'bg-[var(--gold)] text-white shadow-sm'
+                        : 'bg-[var(--mint)] text-white dark:text-[#071718] shadow-sm'
+                      : isHikmah
+                        ? 'text-[var(--gold)] hover:bg-[var(--gold-soft)]/70'
+                        : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--panel-hover)]/60'
+                  }`}
+                >
+                  {isHikmah && <Sparkles className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Unified compact search & single-row sub-category filter panel (matching Do'a menu) */}
+          <section className="ramadan-panel rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setVisibleCount(PAGE_SIZE);
+                }}
+                placeholder="Cari judul kitab (Indonesia / Arab), bidang, atau Ilmu Hikmah..."
+                className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
+            {/* Single-row scrollable Ilmu Hikmah sub-category chips */}
             {activeGroup === 'hikmah' && catalog && catalog.hikmahCategories.length > 0 && (
-              <div className="rounded-2xl border border-[var(--gold)]/30 bg-[var(--gold-soft)]/45 p-3.5 space-y-2.5">
-                <p className="text-[12px] font-bold text-[var(--gold)]">
-                  Kategori Ilmu Hikmah Klasik (Syar’i &amp; Pesantren)
-                </p>
-                <div className="flex flex-wrap gap-1.5">
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                   <button
                     type="button"
                     onClick={() => {
                       setActiveHikmahCat(null);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className={`px-2.5 py-1 rounded-lg border text-[11.5px] font-bold transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
                       activeHikmahCat === null
-                        ? 'bg-[var(--gold)] text-white border-[var(--gold)]'
-                        : 'border-[var(--gold)]/35 bg-[var(--panel)] text-[var(--text)] hover:border-[var(--gold)]'
+                        ? 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]/55'
+                        : 'bg-transparent text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
                     }`}
                   >
                     Semua Hikmah ({catalog.hikmahCount})
@@ -888,10 +1116,10 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                         setActiveHikmahCat(cat.id);
                         setVisibleCount(PAGE_SIZE);
                       }}
-                      className={`px-2.5 py-1 rounded-lg border text-[11.5px] font-bold transition-colors ${
+                      className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
                         activeHikmahCat === cat.id
-                          ? 'bg-[var(--gold)] text-white border-[var(--gold)]'
-                          : 'border-[var(--gold)]/35 bg-[var(--panel)] text-[var(--text)] hover:border-[var(--gold)]'
+                          ? 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold)]/55'
+                          : 'bg-transparent text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
                       }`}
                     >
                       {cat.label} ({cat.count})
@@ -899,28 +1127,29 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                   ))}
                 </div>
                 {activeHikmahCat && (
-                  <p className="text-[12px] font-semibold text-[var(--muted)]">
+                  <p className="text-[12px] text-[var(--muted)] px-0.5">
                     {catalog.hikmahCategories.find((c) => c.id === activeHikmahCat)?.desc}
                   </p>
                 )}
               </div>
             )}
 
+            {/* Single-row scrollable sub-category chips for standard disciplines */}
             {groupSubcats.length > 1 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveSubIdx(null);
                     setVisibleCount(PAGE_SIZE);
                   }}
-                  className={`px-2.5 py-1 rounded-lg border text-[11.5px] font-bold transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     activeSubIdx === null
-                      ? 'bg-[var(--gold-soft)] border-[var(--gold)]/45 text-[var(--gold)]'
-                      : 'border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--muted)] hover:text-[var(--text)]'
+                      ? 'bg-[var(--active-bg)] text-[var(--mint)] border-[var(--line-strong)]'
+                      : 'bg-transparent text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
                   }`}
                 >
-                  Semua Sub-Bidang
+                  Semua ({(groupCounts[activeGroup] || 0).toLocaleString('id-ID')})
                 </button>
                 {groupSubcats.map((sub) => (
                   <button
@@ -930,10 +1159,10 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                       setActiveSubIdx(sub.idx);
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className={`px-2.5 py-1 rounded-lg border text-[11.5px] font-bold transition-colors ${
+                    className={`px-3 py-1.5 rounded-lg text-[12px] font-medium border transition-colors whitespace-nowrap shrink-0 ${
                       activeSubIdx === sub.idx
-                        ? 'bg-[var(--gold-soft)] border-[var(--gold)]/45 text-[var(--gold)]'
-                        : 'border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--muted)] hover:text-[var(--text)]'
+                        ? 'bg-[var(--active-bg)] text-[var(--mint)] border-[var(--line-strong)]'
+                        : 'bg-transparent text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--line-strong)]'
                     }`}
                   >
                     {sub.label} ({sub.count})
@@ -941,26 +1170,36 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                 ))}
               </div>
             )}
-          </div>
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-[var(--muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setVisibleCount(PAGE_SIZE);
-              }}
-              placeholder="Cari judul kitab (Indonesia / Arab), bidang, atau Ilmu Hikmah (mis. Ihya, Adzkar, Ruqyah, Pengobatan, Ta’bir)..."
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] text-[14px] font-semibold text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
-            />
-          </div>
-
-          <p className="text-[12px] font-semibold text-[var(--muted)] px-1">
-            Menampilkan {shownBooks.length.toLocaleString('id-ID')} dari{' '}
-            {filteredBooks.length.toLocaleString('id-ID')} kitab
-          </p>
+            {/* Quiet status & reset bar */}
+            <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
+              <span className="truncate">
+                Menampilkan {shownBooks.length.toLocaleString('id-ID')} dari{' '}
+                {filteredBooks.length.toLocaleString('id-ID')} kitab
+                {activeGroup !== 'all'
+                  ? ` · ${DISCIPLINE_ORDER.find((d) => d.id === activeGroup)?.label || ''}`
+                  : ''}
+              </span>
+              {(activeGroup !== 'all' ||
+                activeSubIdx !== null ||
+                activeHikmahCat !== null ||
+                query.trim() !== '') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveGroup('all');
+                    setActiveSubIdx(null);
+                    setActiveHikmahCat(null);
+                    setQuery('');
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className="text-[var(--mint)] font-medium hover:underline whitespace-nowrap shrink-0"
+                >
+                  Reset filter
+                </button>
+              )}
+            </div>
+          </section>
 
           {filteredBooks.length === 0 ? (
             <div className="ramadan-panel rounded-2xl p-6 text-center text-[13.5px] font-semibold text-[var(--muted)]">

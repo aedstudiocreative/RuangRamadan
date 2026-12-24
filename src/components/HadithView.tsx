@@ -9,6 +9,7 @@ import {
   Copy,
   Loader2,
   Search,
+  X,
 } from 'lucide-react';
 import {
   fetchHadithMeta,
@@ -263,14 +264,24 @@ export function HadithView({onToast}: HadithViewProps) {
         </section>
 
         <div className="relative">
-          <Search className="w-4 h-4 text-[var(--muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={entryQuery}
             onChange={(e) => setEntryQuery(e.target.value)}
             placeholder="Cari kata atau nomor hadits di bab ini..."
-            className="w-full pl-11 pr-4 py-2.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] text-[13.5px] font-semibold text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
+            className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[13.5px] font-semibold text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
           />
+          {entryQuery && (
+            <button
+              type="button"
+              onClick={() => setEntryQuery('')}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {loadingEntries ? (
@@ -421,57 +432,75 @@ export function HadithView({onToast}: HadithViewProps) {
         </div>
       ) : (
         <>
-          {/* Book selector grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+          {/* Tidy single-row horizontal scrollable book tabs (matching Do'a menu) */}
+          <nav
+            aria-label="Kitab Hadits"
+            className="flex items-center gap-1.5 p-1.5 rounded-2xl border border-[var(--line)] bg-[var(--panel)] overflow-x-auto"
+          >
             {meta?.books.map((book) => {
               const active = currentBook?.id === book.id;
               return (
                 <button
                   key={book.id}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     setSelectedBookId(book.id);
                     setSectionQuery('');
                   }}
-                  className={`rounded-2xl p-3.5 text-left border transition-colors ${
+                  className={`px-3.5 py-2 rounded-xl text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[var(--active-bg)] border-[var(--line-strong)]'
-                      : 'bg-[var(--panel)] border-[var(--line)] hover:border-[var(--line-strong)]'
+                      ? 'bg-[var(--mint)] text-white dark:text-[#071718] shadow-sm'
+                      : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--panel-hover)]/60'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md border ${
-                        book.sahihBook
-                          ? 'border-[var(--gold)]/45 bg-[var(--gold-soft)] text-[var(--gold)]'
-                          : 'border-[var(--line)] bg-[var(--bg-elevated)] text-[var(--muted)]'
-                      }`}
-                    >
-                      {book.sahihBook ? 'Shahihain' : 'Sunan / Kitab'}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-[13.5px] font-bold text-[var(--text)] leading-snug">
-                    {book.name}
-                  </p>
-                  <p className="text-[11px] font-semibold text-[var(--muted)] mt-0.5">
-                    {book.sectionCount} bab · ~{book.totalEstimate.toLocaleString('id-ID')} hadits
-                  </p>
+                  {book.name}
                 </button>
               );
             })}
-          </div>
+          </nav>
 
-          {/* Search bab */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-[var(--muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={sectionQuery}
-              onChange={(e) => setSectionQuery(e.target.value)}
-              placeholder={`Cari kitab/bab di ${currentBook?.name || 'koleksi hadits'}...`}
-              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] text-[14px] font-semibold text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
-            />
-          </div>
+          {/* Unified compact search & info panel (matching Do'a menu) */}
+          <section className="ramadan-panel rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[var(--muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={sectionQuery}
+                onChange={(e) => setSectionQuery(e.target.value)}
+                placeholder={`Cari kitab/bab di ${currentBook?.name || 'koleksi hadits'}...`}
+                className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg-elevated)] text-[14px] text-[var(--text)] placeholder:text-[var(--muted)]/60 focus:border-[var(--mint)] focus:outline-none"
+              />
+              {sectionQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSectionQuery('')}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {currentBook && (
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-[var(--line)] text-[12px] text-[var(--muted)]">
+                <span className="truncate">
+                  Menampilkan {filteredSections.length} dari {currentBook.sectionCount} bab ·{' '}
+                  {currentBook.name} (~{currentBook.totalEstimate.toLocaleString('id-ID')} hadits)
+                </span>
+                {sectionQuery.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setSectionQuery('')}
+                    className="text-[var(--mint)] font-medium hover:underline whitespace-nowrap shrink-0"
+                  >
+                    Reset filter
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
 
           {/* Sections list */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
