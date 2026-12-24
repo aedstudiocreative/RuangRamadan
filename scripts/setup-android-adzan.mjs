@@ -1903,7 +1903,7 @@ if (fs.existsSync(timedPubPath)) {
         if (chId.startsWith("ruang_ramadan_adzan")) {
             val adzanTitle = notificationJson?.getString("title") ?: notification.extras?.getString(Notification.EXTRA_TITLE) ?: "Waktu Sholat Telah Tiba"
             val adzanBody = notificationJson?.getString("body") ?: notification.extras?.getString(Notification.EXTRA_TEXT) ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan."
-            val adzanTrack = try { notificationJson?.optJSONObject("extra")?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
+            val adzanTrack = try { notificationJson?.getJSObject("extra")?.getString("adzanTrack") ?: "" } catch (_: Exception) { "" }
             val isSubuh = chId.contains("subuh")
             val svcIntent = Intent()
             svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
@@ -1937,7 +1937,7 @@ if (fs.existsSync(capNotifManagerPath)) {
       kt = kt.replace(
         anchor,
         `if (channelId.startsWith("ruang_ramadan_adzan")) {
-                val adzanTrack = try { localNotification.extra?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
+                val adzanTrack = try { (localNotification.extra as? JSONObject)?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
                 val svcIntent = Intent()
                 svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
                 svcIntent.action = "${pkg}.ACTION_START_ADZAN"
