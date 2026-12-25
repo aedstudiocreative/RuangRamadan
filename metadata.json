@@ -1,6 +1,6 @@
 {
   "name": "Ruang Ramadan",
-  "description": "Ruang ibadah Ramadan dengan jadwal imsakiyah & sholat akurat berbasis lokasi, notifikasi adzan, hitung mundur berbuka puasa, Doa & Asmaul Husna, Al-Qur'an 114 surah, Murotal 30 juz, Kompas Kiblat, mode gelap, dan widget real-time.",
+  "description": "Ruang ibadah harian & Ramadan dengan jadwal imsakiyah/sholat akurat, adzan offline multi-muadzin, Al-Qur'an 114 surah, 36.313+ Hadits Sahih, 8.589 Kitab Kuning + Ilmu Hikmah terjemahan KBBI, Murotal 30 juz & Ruqyah latar belakang, Do'a, Kiblat, mode gelap, dan widget real-time.",
   "requestFramePermissions": ["geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

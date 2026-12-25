@@ -105,33 +105,39 @@ export interface KitabTocItem {
 
 const HADITH_CDN = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions';
 const SHAMELA_RAW = 'https://huggingface.co/datasets/AuthenticIlm/Shamela4_Full_DB/raw/main';
-const TITLE_CACHE_KEY = 'ruang-ramadan-kitab-title-id-cache-v1';
-const TEXT_CACHE_KEY = 'ruang-ramadan-kitab-text-id-cache-v2';
+const TITLE_CACHE_KEY = 'ruang-ramadan-kitab-title-id-cache-v2';
+const TEXT_CACHE_KEY = 'ruang-ramadan-kitab-text-id-cache-v3';
 const MYMEMORY_CONTACT = 'aedstudiocreative@gmail.com';
-const PROVIDER_COOLDOWN_MS = 60_000;
-const MIN_TRANSLATE_INTERVAL_MS = 120;
+const PROVIDER_COOLDOWN_MS = 45_000;
+const MIN_TRANSLATE_INTERVAL_MS = 100;
 
-type TranslateProviderId = 'google-at' | 'google-it' | 'mymemory' | 'google-gtx';
+type TranslateProviderId = 'clients5' | 'google-single' | 'mymemory';
+type TranslatePriority = 'high' | 'low';
+
+interface QueuedTranslateTask {
+  priority: TranslatePriority;
+  run: () => void;
+}
 
 const memCache = new Map<string, unknown>();
 const textTransCache = new Map<string, string>();
 let titleCache: Record<string, string> | null = null;
 let textCacheLoaded = false;
 let textCachePersistTimer: number | null = null;
-let translateQueue: Promise<unknown> = Promise.resolve();
+const pendingHighQueue: QueuedTranslateTask[] = [];
+const pendingLowQueue: QueuedTranslateTask[] = [];
+let queueActive = false;
 let lastTranslateAt = 0;
 const providerCooldownUntil: Record<TranslateProviderId, number> = {
-  'google-at': 0,
-  'google-it': 0,
+  clients5: 0,
+  'google-single': 0,
   mymemory: 0,
-  'google-gtx': 0,
 };
 
 export function resetTranslationCooldowns() {
-  providerCooldownUntil['google-at'] = 0;
-  providerCooldownUntil['google-it'] = 0;
+  providerCooldownUntil.clients5 = 0;
+  providerCooldownUntil['google-single'] = 0;
   providerCooldownUntil.mymemory = 0;
-  providerCooldownUntil['google-gtx'] = 0;
 }
 
 function loadTextCache() {
@@ -265,99 +271,192 @@ function sleep(ms: number): Promise<void> {
 }
 
 function parseGoogleTranslateJson(data: unknown): string | null {
-  if (!Array.isArray(data) || !Array.isArray(data[0])) return null;
-  const parts = data[0] as Array<unknown>;
-  const out = parts
-    .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
-    .join('')
-    .trim();
-  return out || null;
+  if (!Array.isArray(data) || data.length === 0) return null;
+
+  // Format A (clients5 /translate_a/t): ["translated"] or [["translated", "src"]]
+  if (typeof data[0] === 'string') {
+    const joined = (data as unknown[])
+      .filter((x): x is string => typeof x === 'string')
+      .join(' ')
+      .trim();
+    return joined || null;
+  }
+
+  // Format B (translate_a/single): [[["translated", "src", ...], ...], ...]
+  if (Array.isArray(data[0])) {
+    const first = data[0] as unknown[];
+    if (typeof first[0] === 'string' && first.length <= 2 && data.length <= 3) {
+      const joined = (data as unknown[])
+        .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+        .join(' ')
+        .trim();
+      if (joined) return joined;
+    }
+    const out = first
+      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+      .join('')
+      .trim();
+    return out || null;
+  }
+
+  return null;
 }
 
-async function fetchJsonWithNativeFallback(url: string): Promise<{status: number; data: unknown}> {
-  // Try standard fetch first with a timeout; on native Android, fall back to CapacitorHttp
-  // so WebView CORS/origin quirks never break translation requests.
-  const canUseFetch = typeof fetch === 'function';
-  if (canUseFetch) {
+function safeParseJsonText(raw: unknown): unknown {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw !== 'string') return raw;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    return JSON.parse(trimmed) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function countArabicLetters(text: string): number {
+  const m = text.match(/[\u0600-\u06FF]/g);
+  return m ? m.length : 0;
+}
+
+function isUsableTranslation(source: string, candidate: string): boolean {
+  const trimmed = candidate.trim();
+  if (!trimmed) return false;
+  if (/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID TARGET LANGUAGE/i.test(trimmed)) return false;
+
+  const srcArabic = countArabicLetters(source);
+  if (srcArabic >= 8) {
+    // Reject verbatim echoed Arabic or mostly-untranslated Arabic output
+    if (trimmed === source.trim()) return false;
+    const outArabic = countArabicLetters(trimmed);
+    if (outArabic > 0 && outArabic / srcArabic >= 0.65) {
+      return false;
+    }
+  }
+  return true;
+}
+
+async function httpRequestJson(
+  url: string,
+  options?: {method?: 'GET' | 'POST'; formBody?: Record<string, string>}
+): Promise<{status: number; data: unknown}> {
+  const method = options?.method || 'GET';
+  const encodedBody = options?.formBody
+    ? Object.entries(options.formBody)
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+        .join('&')
+    : undefined;
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json, text/plain, */*',
+  };
+  if (method === 'POST' && encodedBody) {
+    headers['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
+  }
+
+  // On native Android APK, use CapacitorHttp FIRST to bypass WebView CORS/origin blocks
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const nativeRes = await CapacitorHttp.request({
+        url,
+        method,
+        headers: {
+          ...headers,
+          'User-Agent':
+            'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
+        },
+        data: encodedBody,
+        responseType: 'text',
+        connectTimeout: 9_000,
+        readTimeout: 12_000,
+      });
+      return {status: nativeRes.status, data: safeParseJsonText(nativeRes.data)};
+    } catch {
+      // Fall through to standard fetch as secondary attempt
+    }
+  }
+
+  if (typeof fetch === 'function') {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? window.setTimeout(() => controller.abort(), 9000) : null;
     try {
       const res = await fetch(url, {
-        method: 'GET',
-        headers: {Accept: 'application/json'},
+        method,
+        headers,
+        body: method === 'POST' ? encodedBody : undefined,
         signal: controller?.signal,
       });
       if (timer !== null) window.clearTimeout(timer);
-      if (res.ok) {
-        const data = (await res.json()) as unknown;
-        return {status: res.status, data};
-      }
-      // On 429/403/5xx don't hammer immediately; report status
-      if (!Capacitor.isNativePlatform()) {
-        return {status: res.status, data: null};
-      }
+      const rawText = await res.text().catch(() => '');
+      return {status: res.status, data: safeParseJsonText(rawText)};
     } catch {
       if (timer !== null) window.clearTimeout(timer);
-      if (!Capacitor.isNativePlatform()) {
-        throw new Error('Koneksi terjemahan gagal.');
-      }
+      throw new Error('Koneksi terjemahan gagal.');
     }
-  }
-
-  if (Capacitor.isNativePlatform()) {
-    const res = await CapacitorHttp.get({
-      url,
-      headers: {Accept: 'application/json'},
-      responseType: 'json',
-      connectTimeout: 10_000,
-      readTimeout: 12_000,
-    });
-    const payload =
-      typeof res.data === 'string'
-        ? (() => {
-            try {
-              return JSON.parse(res.data) as unknown;
-            } catch {
-              return null;
-            }
-          })()
-        : res.data;
-    return {status: res.status, data: payload};
   }
 
   throw new Error('Koneksi terjemahan gagal.');
 }
 
-async function callGoogleProvider(client: 'at' | 'it' | 'gtx', text: string): Promise<string> {
-  const providerId: TranslateProviderId = `google-${client}`;
-  if (Date.now() < providerCooldownUntil[providerId]) {
-    throw new Error(`${providerId} cooldown`);
+async function callClients5Provider(text: string): Promise<string> {
+  if (Date.now() < providerCooldownUntil.clients5) {
+    throw new Error('clients5 cooldown');
   }
-  const url = `https://translate.googleapis.com/translate_a/single?client=${client}&sl=ar&tl=id&dt=t&q=${encodeURIComponent(text)}`;
-  const {status, data} = await fetchJsonWithNativeFallback(url);
+  const usePost = text.length > 260;
+  const baseUrl = 'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=ar&tl=id';
+  const {status, data} = usePost
+    ? await httpRequestJson(baseUrl, {method: 'POST', formBody: {q: text}})
+    : await httpRequestJson(`${baseUrl}&q=${encodeURIComponent(text)}`);
+
   if (status === 429 || status === 403 || status >= 500) {
-    providerCooldownUntil[providerId] = Date.now() + PROVIDER_COOLDOWN_MS;
-    throw new Error(`${providerId} HTTP ${status}`);
+    providerCooldownUntil.clients5 = Date.now() + PROVIDER_COOLDOWN_MS;
+    throw new Error(`clients5 HTTP ${status}`);
   }
   if (status < 200 || status >= 300) {
-    throw new Error(`${providerId} HTTP ${status}`);
+    throw new Error(`clients5 HTTP ${status}`);
   }
   const parsed = parseGoogleTranslateJson(data);
-  if (!parsed) throw new Error(`${providerId} respons tidak valid`);
-  return parsed;
+  if (!parsed) throw new Error('clients5 respons tidak valid');
+  const decoded = decodeHtmlEntities(parsed).trim();
+  if (!isUsableTranslation(text, decoded)) throw new Error('clients5 hasil tidak sesuai');
+  return decoded;
+}
+
+async function callGoogleSingleProvider(text: string): Promise<string> {
+  if (Date.now() < providerCooldownUntil['google-single']) {
+    throw new Error('google-single cooldown');
+  }
+  const usePost = text.length > 260;
+  const baseUrl = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=id&dt=t';
+  const {status, data} = usePost
+    ? await httpRequestJson(baseUrl, {method: 'POST', formBody: {q: text}})
+    : await httpRequestJson(`${baseUrl}&q=${encodeURIComponent(text)}`);
+
+  if (status === 429 || status === 403 || status >= 500) {
+    providerCooldownUntil['google-single'] = Date.now() + PROVIDER_COOLDOWN_MS;
+    throw new Error(`google-single HTTP ${status}`);
+  }
+  if (status < 200 || status >= 300) {
+    throw new Error(`google-single HTTP ${status}`);
+  }
+  const parsed = parseGoogleTranslateJson(data);
+  if (!parsed) throw new Error('google-single respons tidak valid');
+  const decoded = decodeHtmlEntities(parsed).trim();
+  if (!isUsableTranslation(text, decoded)) throw new Error('google-single hasil tidak sesuai');
+  return decoded;
 }
 
 async function callMyMemoryProvider(text: string): Promise<string> {
   if (Date.now() < providerCooldownUntil.mymemory) {
     throw new Error('mymemory cooldown');
   }
-  const subChunks = chunkTextForTranslate(text, 380);
+  const subChunks = chunkTextForTranslate(text, 360);
   const translatedParts: string[] = [];
 
   for (const part of subChunks) {
     if (!part.trim()) continue;
     const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(part)}&langpair=ar|id&de=${encodeURIComponent(MYMEMORY_CONTACT)}`;
-    const {status, data} = await fetchJsonWithNativeFallback(url);
+    const {status, data} = await httpRequestJson(url);
     if (status === 429 || status === 403 || status >= 500) {
       providerCooldownUntil.mymemory = Date.now() + PROVIDER_COOLDOWN_MS;
       throw new Error(`mymemory HTTP ${status}`);
@@ -372,14 +471,11 @@ async function callMyMemoryProvider(text: string): Promise<string> {
       throw new Error('mymemory kuota habis');
     }
     const rawText = obj?.responseData?.translatedText || '';
-    if (
-      !rawText ||
-      Number(obj?.responseStatus) !== 200 ||
-      /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(rawText)
-    ) {
+    const decoded = decodeHtmlEntities(rawText).trim();
+    if (Number(obj?.responseStatus) !== 200 || !isUsableTranslation(part, decoded)) {
       throw new Error('mymemory gagal');
     }
-    translatedParts.push(decodeHtmlEntities(rawText).trim());
+    translatedParts.push(decoded);
     if (subChunks.length > 1) {
       await sleep(110);
     }
@@ -390,30 +486,57 @@ async function callMyMemoryProvider(text: string): Promise<string> {
   return combined;
 }
 
-function enqueueTranslate<T>(fn: () => Promise<T>): Promise<T> {
-  const run = async () => {
-    const elapsed = Date.now() - lastTranslateAt;
-    if (elapsed < MIN_TRANSLATE_INTERVAL_MS) {
-      await sleep(MIN_TRANSLATE_INTERVAL_MS - elapsed);
-    }
-    lastTranslateAt = Date.now();
-    return fn();
-  };
-  const next = translateQueue.then(run, run);
-  translateQueue = next.catch(() => undefined);
-  return next;
+function drainTranslateQueue() {
+  if (queueActive) return;
+  const next = pendingHighQueue.shift() || pendingLowQueue.shift();
+  if (!next) return;
+  queueActive = true;
+  next.run();
 }
 
-async function fetchSingleTranslation(text: string): Promise<string> {
+function enqueueTranslate<T>(fn: () => Promise<T>, priority: TranslatePriority = 'high'): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const task: QueuedTranslateTask = {
+      priority,
+      run: () => {
+        (async () => {
+          try {
+            const elapsed = Date.now() - lastTranslateAt;
+            if (elapsed < MIN_TRANSLATE_INTERVAL_MS) {
+              await sleep(MIN_TRANSLATE_INTERVAL_MS - elapsed);
+            }
+            lastTranslateAt = Date.now();
+            resolve(await fn());
+          } catch (err) {
+            reject(err);
+          } finally {
+            queueActive = false;
+            drainTranslateQueue();
+          }
+        })();
+      },
+    };
+    if (priority === 'high') {
+      pendingHighQueue.push(task);
+    } else {
+      pendingLowQueue.push(task);
+    }
+    drainTranslateQueue();
+  });
+}
+
+async function fetchSingleTranslation(
+  text: string,
+  priority: TranslatePriority = 'high'
+): Promise<string> {
   const cleaned = text.trim();
   if (!cleaned) return '';
 
   return enqueueTranslate(async () => {
     const attempts: Array<() => Promise<string>> = [
-      () => callGoogleProvider('at', cleaned),
-      () => callGoogleProvider('it', cleaned),
+      () => callClients5Provider(cleaned),
+      () => callGoogleSingleProvider(cleaned),
       () => callMyMemoryProvider(cleaned),
-      () => callGoogleProvider('gtx', cleaned),
     ];
 
     let lastErr: unknown;
@@ -429,7 +552,7 @@ async function fetchSingleTranslation(text: string): Promise<string> {
     }
 
     throw lastErr instanceof Error ? lastErr : new Error('Gagal menerjemahkan teks.');
-  });
+  }, priority);
 }
 
 function decodeHtmlEntities(input: string): string {
@@ -738,7 +861,19 @@ export function normalizeToKBBI(input: string): string {
   // Harmonize Al-Qur'an spelling consistently
   s = s.replace(/\b(?:al[\s-]?qur['’]?an|alquran)\b/gi, "Al-Qur'an");
 
-  // Clean MyMemory inline parenthetical dashes: "-semoga Allah merahmati beliau-" -> ", semoga Allah merahmati beliau,"
+  // Fix frequent machine-translation religious phrasing ("Tuhan" -> "Allah" in explicit Islamic formulas)
+  s = s.replace(/\bDengan menyebut nama Tuhan Yang Maha\b/gi, 'Dengan menyebut nama Allah Yang Maha');
+  s = s.replace(/\bSegala puji bagi Tuhan\b/gi, 'Segala puji bagi Allah');
+  s = s.replace(/\b(atas izin|demi|insya|masya)\s+Tuhan\b/gi, (m, p: string) => {
+    const pl = p.toLowerCase();
+    if (pl === 'insya') return applySourceCase(m, 'insyaallah');
+    if (pl === 'masya') return applySourceCase(m, 'masyaallah');
+    return `${p} Allah`;
+  });
+  s = s.replace(/\bhamba-hamba Tuhan\b/gi, 'hamba-hamba Allah');
+  s = s.replace(/\b(?:Al-)?Shamila(?:h)?\b/g, 'Asy-Syamilah');
+
+  // Clean MyMemory inline parenthetical dashes: "-semoga Allah merahmati beliau-" -> " (semoga Allah merahmati beliau) "
   s = s.replace(/\s*-\s*(semoga Allah[^-\n]{3,45})\s*-\s*/gi, ' ($1) ');
 
   // Apply KBBI lexical replacements preserving case
@@ -747,14 +882,20 @@ export function normalizeToKBBI(input: string): string {
   }
 
   // Standardize EYD V suffix -Nya for divine/prophetic references
-  s = s.replace(/\b(Allah|Tuhan|Rasul|Nabi|kitab|rahmat|nikmat|hamba|agama|syariat|perintah|larangan)\s+nya\b/gi, '$1-Nya');
+  s = s.replace(/\b(Allah|Tuhan|Rasul|Nabi|kitab|rahmat|nikmat|hamba|firman|ciptaan|takdir|izin|rida)\s+nya\b/gi, '$1-Nya');
   s = s.replace(/\b(hamba|rasul|nabi|kitab|rahmat|nikmat|izin|ridha|rida|takdir|firman|ciptaan)-nya\b/gi, '$1-Nya');
 
-  // Tidy spaces & punctuation around parentheses
+  // Tidy spaces & punctuation
   s = s.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+([.,;:!?])/g, '$1');
 
-  // Capitalize first letter of each paragraph/sentence (EYD V)
-  s = s.replace(/(^|\n\s*|[.!?]\s+)([a-zà-öø-ÿ])/g, (_m, prefix: string, ch: string) => {
+  // Capitalize first letter of each paragraph/sentence (EYD V), skipping common abbreviations
+  s = s.replace(/(^|\n\s*|[.!?]\s+)([a-zà-öø-ÿ])/g, (match, prefix: string, ch: string, offset: number, whole: string) => {
+    if (prefix.includes('.')) {
+      const before = whole.slice(Math.max(0, offset - 10), offset + prefix.length).toLowerCase();
+      if (/\b(?:hlm|hal|no|dkk|dsb|dll|dst|mis|cet|vol|juz|h|s\.a\.w|a\.s|r\.a)\.\s+$/.test(before)) {
+        return match;
+      }
+    }
     return `${prefix}${ch.toUpperCase()}`;
   });
 
@@ -763,19 +904,36 @@ export function normalizeToKBBI(input: string): string {
 
 export function cleanTranslatedIndonesian(raw: string): string {
   if (!raw) return '';
-  let s = raw
+  const protectedTokens: string[] = [];
+  const stash = (value: string) => {
+    const idx = protectedTokens.push(value) - 1;
+    return `\uE000${idx}\uE001`;
+  };
+
+  let s = decodeHtmlEntities(raw)
     .replace(/\u00AC/g, '')
     .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF\u00AD]/g, '')
     .replace(/،/g, ', ')
     .replace(/؛/g, '; ')
-    .replace(/(?:\.\s+){2,}\./g, '…')
+    .replace(/(?:\.\s+){2,}\./g, '…');
+
+  // Protect URLs and dotted Islamic/Indonesian abbreviations so punctuation spacing never splits them
+  s = s.replace(/https?:\/\/\S+|www\.\S+/gi, (m) => stash(m));
+  s = s.replace(/\b(?:s\.a\.w|a\.s|r\.a|w\.t|q\.s|h\.r)\.(?=\s|[.,;:!?)\]"'»”]|$)/gi, (m) => stash(m));
+  s = s.replace(/\b(?:s\.a\.w|a\.s|r\.a|w\.t|q\.s|h\.r)\.(?=[A-Za-zÀ-öø-ÿ])/gi, (m) => `${stash(m)} `);
+
+  s = s
     .replace(/\(\s+/g, '(')
     .replace(/\s+\)/g, ')')
     .replace(/\[\s+/g, '[')
     .replace(/\s+\]/g, ']')
     .replace(/[ \t]+([.,;:!?])/g, '$1')
-    .replace(/([.,;:])(?=[^\s0-9.,;:!?)\]"'»”])/g, '$1 ')
+    .replace(/([.,;:])(?=[^\s0-9.,;:!?)\]"'»”\uE000])/g, '$1 ')
     .replace(/[ \t]{2,}/g, ' ');
+
+  // Restore protected tokens
+  s = s.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => protectedTokens[Number(i)] || '');
+
   s = normalizeArabicDigits(s);
   s = s
     .split('\n')
@@ -812,26 +970,35 @@ export function parseShamelaBlocks(raw: string): KitabBlock[] {
   return blocks;
 }
 
-export async function translateArabicToIndonesian(text: string): Promise<string> {
+export async function translateArabicToIndonesian(
+  text: string,
+  priority: TranslatePriority = 'high'
+): Promise<string> {
   const prepared = expandArabicHonorifics(stripShamelaMarkup(text));
   if (!prepared) return '';
   const cached = getCachedTranslation(prepared);
-  if (cached) return normalizeToKBBI(cached);
+  if (cached && isUsableTranslation(prepared, cached)) {
+    return cleanTranslatedIndonesian(cached);
+  }
 
-  const chunks = chunkTextForTranslate(prepared, 1050);
+  const chunks = chunkTextForTranslate(prepared, 900);
   const translatedChunks: string[] = [];
   for (const chunk of chunks) {
     const chunkCached = getCachedTranslation(chunk);
-    if (chunkCached) {
-      translatedChunks.push(chunkCached);
+    if (chunkCached && isUsableTranslation(chunk, chunkCached)) {
+      translatedChunks.push(cleanTranslatedIndonesian(chunkCached));
     } else {
-      const out = cleanTranslatedIndonesian(await fetchSingleTranslation(chunk));
-      setCachedTranslation(chunk, out);
+      const out = cleanTranslatedIndonesian(await fetchSingleTranslation(chunk, priority));
+      if (out && isUsableTranslation(chunk, out)) {
+        setCachedTranslation(chunk, out);
+      }
       translatedChunks.push(out);
     }
   }
   const combined = cleanTranslatedIndonesian(translatedChunks.join('\n\n'));
-  setCachedTranslation(prepared, combined);
+  if (combined && isUsableTranslation(prepared, combined)) {
+    setCachedTranslation(prepared, combined);
+  }
   return combined;
 }
 
@@ -846,13 +1013,13 @@ export async function translateFootnoteItems(rawFootnotes: string): Promise<Foot
     items.length > 1 &&
     items.length <= 10 &&
     preparedTexts.every((t) => !t.includes('\n')) &&
-    preparedTexts.join('\n').length <= 950;
+    preparedTexts.join('\n').length <= 850;
 
   if (canBatch) {
     const batchKey = `fn-batch:${preparedTexts.join('\n')}`;
     let joinedOut = getCachedTranslation(batchKey);
     if (!joinedOut) {
-      joinedOut = await fetchSingleTranslation(preparedTexts.join('\n'));
+      joinedOut = await fetchSingleTranslation(preparedTexts.join('\n'), 'high');
       setCachedTranslation(batchKey, joinedOut);
     }
     const lines = joinedOut.split(/\r?\n/).map((l) => l.trim());
@@ -867,7 +1034,7 @@ export async function translateFootnoteItems(rawFootnotes: string): Promise<Foot
   // Fallback: translate sequentially so markers stay aligned 1:1 without bursting 429s
   const results: FootnoteItem[] = [];
   for (const item of items) {
-    const out = await translateArabicToIndonesian(item.text);
+    const out = await translateArabicToIndonesian(item.text, 'high');
     const cleaned = out.replace(/^[-–—:=]+\s*/, '').trim();
     if (cleaned) {
       results.push({marker: item.marker, text: cleaned});
@@ -876,7 +1043,10 @@ export async function translateFootnoteItems(rawFootnotes: string): Promise<Foot
   return results;
 }
 
-export async function translateTitlesBatch(titles: string[]): Promise<Record<string, string>> {
+export async function translateTitlesBatch(
+  titles: string[],
+  priority: TranslatePriority = 'low'
+): Promise<Record<string, string>> {
   const cache = getTitleCache();
   const uniqueMissing = Array.from(
     new Set(titles.map((t) => t.trim()).filter((t) => t.length > 0 && !cache[t]))
@@ -884,32 +1054,30 @@ export async function translateTitlesBatch(titles: string[]): Promise<Record<str
   if (uniqueMissing.length === 0) return {};
 
   const result: Record<string, string> = {};
-  const batchSize = 10;
+  const batchSize = 8;
   for (let i = 0; i < uniqueMissing.length; i += batchSize) {
     const batch = uniqueMissing.slice(i, i + batchSize);
     const joined = batch.join('\n');
     try {
-      const translated = await fetchSingleTranslation(joined);
-      const lines = translated.split(/\r?\n/).map((l) => l.trim());
+      const translated = await fetchSingleTranslation(joined, priority);
+      const lines = translated.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
       if (lines.length === batch.length) {
         for (let j = 0; j < batch.length; j++) {
-          if (lines[j]) {
-            const kbbiLine = normalizeToKBBI(lines[j]);
-            cache[batch[j]] = kbbiLine;
-            result[batch[j]] = kbbiLine;
+          const cleanLine = cleanTranslatedIndonesian(lines[j]);
+          if (cleanLine && isUsableTranslation(batch[j], cleanLine)) {
+            cache[batch[j]] = cleanLine;
+            result[batch[j]] = cleanLine;
           }
         }
       } else {
         for (const item of batch) {
           try {
-            const one = await fetchSingleTranslation(item);
-            if (one) {
-              const kbbiOne = normalizeToKBBI(one);
-              cache[item] = kbbiOne;
-              result[item] = kbbiOne;
+            const one = cleanTranslatedIndonesian(await fetchSingleTranslation(item, priority));
+            if (one && isUsableTranslation(item, one)) {
+              cache[item] = one;
+              result[item] = one;
             }
           } catch {
-            // keep remaining uncached
             break;
           }
         }

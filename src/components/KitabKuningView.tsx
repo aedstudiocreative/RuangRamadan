@@ -109,6 +109,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
   const [copiedPageId, setCopiedPageId] = useState<number | null>(null);
 
   const activeBookIdRef = useRef<number | null>(null);
+  const failedTitlesRef = useRef<Set<string>>(new Set());
 
   const [bookmark, setBookmark] = useState<KitabBookmark | null>(() => {
     try {
@@ -201,20 +202,34 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
   // Lazy-translate visible catalog book titles into Bahasa Indonesia (cached in localStorage)
   useEffect(() => {
     if (selectedBook || shownBooks.length === 0) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     const toTranslate = shownBooks
-      .filter((b) => !b.titleId && !translatedTitles[b.title] && !getCachedTitleId(b.title))
+      .filter(
+        (b) =>
+          !b.titleId &&
+          !translatedTitles[b.title] &&
+          !getCachedTitleId(b.title) &&
+          !failedTitlesRef.current.has(b.title.trim())
+      )
       .map((b) => b.title);
 
     if (toTranslate.length === 0) return;
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      translateTitlesBatch(toTranslate).then((newlyTranslated) => {
-        if (!cancelled && Object.keys(newlyTranslated).length > 0) {
+      translateTitlesBatch(toTranslate, 'low').then((newlyTranslated) => {
+        if (cancelled) return;
+        for (const t of toTranslate) {
+          const cleanT = t.trim();
+          if (!newlyTranslated[cleanT] && !getCachedTitleId(cleanT)) {
+            failedTitlesRef.current.add(cleanT);
+          }
+        }
+        if (Object.keys(newlyTranslated).length > 0) {
           setTranslatedTitles((prev) => ({...prev, ...newlyTranslated}));
         }
       });
-    }, 180);
+    }, 220);
 
     return () => {
       cancelled = true;
@@ -268,7 +283,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
     let cancelled = false;
     setLoadingTocId(true);
     const items = toc.slice(0, 40);
-    translateTitlesBatch(items.map((i) => i.title_text))
+    translateTitlesBatch(items.map((i) => i.title_text), 'high')
       .then((res) => {
         if (cancelled) return;
         const map: Record<number, string> = {};
@@ -304,10 +319,16 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
       },
     }));
 
+    if (forceRetry) {
+      resetTranslationCooldowns();
+    }
     try {
       // Translate sequentially (body -> footnotes) so mobile APK networks never trigger HTTP 429 bursts
-      const bodyText = await translateArabicToIndonesian(page.body);
+      const bodyText = await translateArabicToIndonesian(page.body, 'high');
       if (activeBookIdRef.current !== bookIdAtStart) return;
+      if (page.body.trim().length > 0 && !bodyText.trim()) {
+        throw new Error('Hasil terjemahan kosong.');
+      }
 
       let footnoteItems: FootnoteItem[] | undefined;
       let footnotesError = false;
@@ -349,6 +370,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
       ...prev,
       [page.page_id]: {...prev[page.page_id], footnotesLoading: true, footnotesError: false},
     }));
+    resetTranslationCooldowns();
     try {
       const items = await translateFootnoteItems(page.footnotes);
       if (activeBookIdRef.current !== bookIdAtStart) return;
@@ -397,6 +419,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
   useEffect(() => {
     const onAppRefresh = () => {
       resetTranslationCooldowns();
+      failedTitlesRef.current.clear();
       if (selectedBook) {
         if (bookError || pages.length === 0) {
           openBook(selectedBook);
@@ -802,7 +825,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                       {showIdTrans && !tr?.body && !tr?.loading && (
                         <button
                           type="button"
-                          onClick={() => translatePage(page)}
+                          onClick={() => translatePage(page, true)}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[var(--gold)]/45 bg-[var(--gold-soft)] text-[11px] font-bold text-[var(--gold)] hover:opacity-90"
                         >
                           <Languages className="w-3.5 h-3.5" />
@@ -884,7 +907,7 @@ export function KitabKuningView({onToast}: KitabKuningViewProps) {
                           <span>Terjemahan gagal dimuat.</span>
                           <button
                             type="button"
-                            onClick={() => translatePage(page)}
+                            onClick={() => translatePage(page, true)}
                             className="text-[var(--mint)] underline"
                           >
                             Coba lagi

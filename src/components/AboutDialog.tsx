@@ -62,35 +62,57 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
               API metode Kemenag RI + ihtiyat +2 menit serta penyimpanan offline.
             </p>
             <p>
-              <strong className="text-[var(--text)]">Notifikasi &amp; Adzan Penuh:</strong>{' '}
-              Mendukung notifikasi pengingat waktu sholat dengan suara adzan penuh (Makkah, Madinah,
-              Mishary Rashid Alafasy, dan bacaan khusus Subuh). Pada APK Android, adzan diputar
-              melalui layanan audio alarm khusus sehingga tetap berkumandang meski tombol volume
-              ditekan atau bilah notifikasi diusap, dan hanya berhenti saat Anda menekan{' '}
-              <strong className="text-[var(--text)]">Hentikan</strong> atau menggeser notifikasi ke
-              kiri/kanan.
+              <strong className="text-[var(--text)]">Notifikasi &amp; Adzan Offline Multi-Muadzin:</strong>{' '}
+              Mendukung notifikasi pengingat waktu sholat dengan 4 pilihan suara adzan penuh yang
+              tertanam offline di APK (Makkah / Masjidil Haram, Madinah / Masjid Nabawi, Mishary
+              Rashid Alafasy, dan bacaan khusus Subuh) lengkap dengan uji putar instan. Pada APK
+              Android, adzan diputar melalui layanan audio alarm khusus sehingga tetap berkumandang
+              sesuai muadzin pilihan meski tombol volume ditekan atau bilah notifikasi diusap, dan
+              hanya berhenti saat Anda menekan <strong className="text-[var(--text)]">Hentikan</strong>{' '}
+              atau menggeser notifikasi ke kiri/kanan.
             </p>
             <p>
-              <strong className="text-[var(--text)]">Al-Qur’an, Hadits, Kitab Kuning &amp; Murotal:</strong>{' '}
+              <strong className="text-[var(--text)]">Murotal &amp; Ruqyah Latar Belakang:</strong>{' '}
+              Memuat murotal streaming 30 juz serta 224 ayat Ruqyah Syar’iyyah pilihan dari 8 qari
+              dunia (1.792 rekaman audio) yang tetap berputar di latar belakang lintas tab maupun
+              saat layar terkunci. Dilengkapi bilah mini mengambang di dalam aplikasi serta{' '}
+              <strong className="text-[var(--text)]">pemutar mini di panel notifikasi Android</strong>{' '}
+              dengan tombol <strong className="text-[var(--text)]">Sebelumnya, Jeda/Putar, Berikutnya</strong>,
+              dan tombol <strong className="text-[var(--text)]">Hentikan</strong> di bawahnya.
+            </p>
+            <p>
+              <strong className="text-[var(--text)]">Al-Qur’an, Hadits, Kitab Kuning &amp; Do’a:</strong>{' '}
               Memuat 114 surah dan terjemahan Indonesia (EQuran.id),{' '}
               <strong className="text-[var(--text)]">36.313+ Hadits Sahih &amp; Pilihan</strong>{' '}
               dari 7 kitab mu’tabar dengan 396 judul bab berbahasa Indonesia,{' '}
               <strong className="text-[var(--text)]">8.589 Kitab Kuning klasik</strong> lengkap teks
-              Arab &amp; terjemahan Bahasa Indonesia termasuk kategori khusus{' '}
-              <strong className="text-[var(--text)]">Ilmu Hikmah</strong> (667 kitab dalam 5
-              sub-kategori syar’i), 384 Doa &amp; Hikmah, 204 Dzikir &amp; Hikmah, 37 Shalawat Nabi
-              ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id, 1.110 Mutiara Islami &amp;
-              501 Ayat Pilihan (berganti otomatis tiap 10 detik), murotal streaming 30 juz, serta 224
-              ayat Ruqyah Syar’iyyah pilihan dari 8 qari dunia (1.792 rekaman audio).
+              Arab &amp; terjemahan Bahasa Indonesia (termasuk catatan kaki terstruktur &amp;
+              kategori khusus <strong className="text-[var(--text)]">Ilmu Hikmah</strong> 667 kitab
+              dalam 5 sub-kategori syar’i), 384 Doa &amp; Hikmah, 204 Dzikir &amp; Hikmah, 37
+              Shalawat Nabi ﷺ, 219 doa harian, 99 Asmaul Husna, 227 doa EQuran.id, serta 1.110
+              Mutiara Islami &amp; 501 Ayat Pilihan (berganti otomatis tiap 10 detik).
             </p>
             <p>
               <strong className="text-[var(--text)]">Tampilan, Menu, Kiblat &amp; Widget:</strong>{' '}
               Mengusung tipografi kaligrafi Ramadan yang tegas dan jernih, satu splash screen native
               full-screen, status bar &amp; bilah navigasi APK transparan selaras tema Siang/Malam,
+              tarik layar untuk muat ulang (<strong className="text-[var(--text)]">Pull-to-Refresh</strong>),
               menu 3 garis terpadu (Pengaturan Notifikasi, Panduan, Legal &amp; Kontak), Kompas
               Kiblat great-circle menuju Ka’bah, mode widget mengambang real-time, Picture-in-Picture,
               dan dukungan PWA offline.
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4 space-y-2">
+            <h3 className="text-[13px] font-bold text-[var(--text)]">Pembaruan Terbaru (v2.0.0)</h3>
+            <ul className="space-y-1.5 text-[12.5px] text-[var(--muted)] leading-relaxed list-disc pl-4">
+              <li>Perbaikan suara adzan APK agar selalu mengikuti muadzin pilihan (4 rekaman offline + uji putar langsung).</li>
+              <li>Pemutar Murotal 30 Juz &amp; Ruqyah latar belakang dengan bilah mini aplikasi dan panel notifikasi (Sebelumnya, Jeda/Putar, Berikutnya, dan Hentikan).</li>
+              <li>Perbaikan mesin terjemahan Kitab Kuning via HTTP native Android (POST), fallback multi-penyedia, perapian ejaan KBBI VI &amp; EYD V, serta catatan kaki rapi.</li>
+              <li>Fitur tarik layar untuk muat ulang (Pull-to-Refresh) dengan ikon loading dan perbaikan pengguliran layar sentuh.</li>
+              <li>Susunan kategori Hadits Sahih &amp; Kitab Kuning diselaraskan rapi seperti menu Do’a tanpa kode HTML mentah.</li>
+              <li>Konfigurasi update APK tanpa uninstall melalui kenaikan <em>versionCode</em> otomatis dan sertifikat tanda tangan terpadu.</li>
+            </ul>
           </div>
 
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4">

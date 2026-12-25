@@ -25,20 +25,20 @@ const PAGE_CONTENT: Record<
         body: 'Buka tab Jadwal lalu tekan Deteksi GPS Akurat atau cari salah satu dari 517 kabupaten/kota Indonesia. Jadwal imsakiyah dan waktu sholat otomatis tersimpan agar tetap bisa dilihat saat offline.',
       },
       {
-        heading: '2. Notifikasi & Suara Adzan Penuh',
-        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Di APK Android, adzan tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
+        heading: '2. Notifikasi & Suara Adzan Offline Multi-Muadzin',
+        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pilih mode Suara Adzan Penuh (Makkah / Masjidil Haram, Madinah / Masjid Nabawi, Alafasy, atau Subuh) atau Nada Lembut, lalu coba tombol uji suara untuk mendengar muadzin pilihan. Di APK Android, ke-4 rekaman adzan tersimpan offline, tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
       },
       {
         heading: '3. Al-Qur’an, Hadits Sahih, Kitab Kuning & Do’a',
-        body: 'Gunakan tab Qur’an untuk berpindah antara 114 Surah Al-Qur’an, 36.313+ Hadits Sahih & Pilihan (396 judul bab Indonesia), dan 8.589 Kitab Kuning lengkap terjemahan Bahasa Indonesia termasuk 667 kitab Ilmu Hikmah (5 sub-kategori). Tab Do’a memuat ratusan doa, dzikir, shalawat, 99 Asmaul Husna, dan penghitung tasbih.',
+        body: 'Gunakan tab Qur’an untuk berpindah antara 114 Surah Al-Qur’an, 36.313+ Hadits Sahih & Pilihan (396 judul bab Indonesia), dan 8.589 Kitab Kuning lengkap terjemahan Bahasa Indonesia sesuai KBBI, catatan kaki terstruktur, serta 667 kitab Ilmu Hikmah (5 sub-kategori). Tab Do’a memuat ratusan doa, dzikir, shalawat, 99 Asmaul Husna, dan penghitung tasbih.',
       },
       {
-        heading: '4. Murotal 30 Juz & Ruqyah Syar’iyyah',
-        body: 'Buka tab Murotal lalu pilih Murotal 30 Juz atau Ruqyah Syar’iyyah (224 ayat shahih dalam 5 kategori). Pilih qari favorit dari 8 qari dunia dan aktifkan putar otomatis atau ulangi ayat sesuai kebutuhan.',
+        heading: '4. Murotal 30 Juz & Ruqyah Latar Belakang',
+        body: 'Buka tab Murotal lalu pilih Murotal 30 Juz atau Ruqyah Syar’iyyah (224 ayat shahih dalam 5 kategori). Pilih qari favorit dari 8 qari dunia dan aktifkan putar otomatis atau ulangi ayat. Audio tetap berputar saat berpindah tab maupun ketika layar terkunci, dilengkapi bilah mini di aplikasi dan pemutar mini di panel notifikasi (Sebelumnya, Jeda/Putar, Berikutnya, dan tombol Hentikan di bawahnya).',
       },
       {
-        heading: '5. Kiblat, Widget & Tema Siang/Malam',
-        body: 'Gunakan tombol Kiblat untuk melihat arah serta jarak menuju Ka’bah. Buka tab Widget untuk memasang mode mengambang real-time atau memasang aplikasi sebagai PWA, dan tekan ikon Bulan/Matahari untuk berganti tema.',
+        heading: '5. Refresh, Kiblat, Widget & Update APK',
+        body: 'Tarik halaman dari atas ke bawah (Pull-to-Refresh) kapan saja untuk memuat ulang data dan terjemahan. Gunakan tombol Kiblat untuk arah serta jarak menuju Ka’bah, tab Widget untuk mode mengambang/PWA, dan ikon Bulan/Matahari untuk tema Siang/Malam. Pembaruan APK bersertifikat sama dapat dipasang langsung menimpa versi lama tanpa menghapus data tersimpan.',
       },
     ],
   },
@@ -56,12 +56,12 @@ const PAGE_CONTENT: Record<
         body: 'Jadwal sholat dan imsakiyah bersumber dari layanan publik Bimas Islam Kemenag RI (MyQuran v3/v2, EQuran.id v2) dengan cadangan Aladhan API. Tetap sesuaikan dengan jadwal resmi masjid atau Kemenag setempat apabila terdapat perbedaan menit.',
       },
       {
-        heading: '3. Konten Keagamaan & Audio Streaming',
-        body: 'Teks Al-Qur’an, hadits, kitab klasik, terjemahan, doa, dan rekaman audio murotal/Ruqyah Syar’iyyah dialirkan dari penyedia terpercaya (EQuran.id, fawazahmed0/hadith-api, Al-Maktaba al-Shamela v4, Al Quran Cloud CDN, dan Adhan CDN). Pemutaran streaming dan terjemahan otomatis kitab memerlukan koneksi internet aktif.',
+        heading: '3. Konten Keagamaan, Terjemahan & Audio Streaming',
+        body: 'Teks Al-Qur’an, hadits, kitab klasik, terjemahan, doa, dan rekaman audio murotal/Ruqyah Syar’iyyah dialirkan dari penyedia terpercaya (EQuran.id, fawazahmed0/hadith-api, Al-Maktaba al-Shamela v4, Al Quran Cloud CDN, dan Adhan CDN). Terjemahan otomatis Kitab Kuning menggunakan fallback clients5.google.com, translate.googleapis.com, dan MyMemory yang dirapikan sesuai ejaan KBBI VI & EYD V. Streaming audio dan terjemahan kitab memerlukan koneksi internet aktif.',
       },
       {
         heading: '4. Ketersediaan & Pembaruan',
-        body: 'Pengembang berupaya menjaga layanan tetap stabil, namun tidak menjamin ketersediaan tanpa gangguan dari API pihak ketiga. Fitur dan ketentuan dapat diperbarui sewaktu-waktu demi peningkatan kualitas aplikasi.',
+        body: 'Pengembang berupaya menjaga layanan tetap stabil, namun tidak menjamin ketersediaan tanpa gangguan dari API pihak ketiga. Pembaruan APK dirancang untuk dapat dipasang menimpa versi sebelumnya tanpa menghilangkan data lokal selama memakai sertifikat penandatanganan resmi yang sama.',
       },
       {
         heading: '5. Hak Cipta',
@@ -84,15 +84,15 @@ const PAGE_CONTENT: Record<
       },
       {
         heading: '3. Penyimpanan Lokal Perangkat',
-        body: 'Preferensi tema Siang/Malam, daftar kota pilihan, checklist ibadah, catatan menu sahur/berbuka, pengaturan adzan, serta penanda terakhir baca Al-Qur’an disimpan secara lokal di penyimpanan perangkat (localStorage).',
+        body: 'Preferensi tema Siang/Malam, daftar kota pilihan, checklist ibadah, catatan menu sahur/berbuka, pengaturan adzan & muadzin, cache terjemahan kitab, serta penanda terakhir baca Al-Qur’an disimpan secara lokal di penyimpanan perangkat (localStorage).',
       },
       {
         heading: '4. Izin Aplikasi Android',
-        body: 'Pada APK Android, izin Notifikasi, Alarm Tepat Waktu, Lokasi, dan Foreground Service Media Playback hanya dipakai untuk menjalankan jadwal sholat, Kompas Kiblat, serta pemutaran suara adzan penuh tepat waktu.',
+        body: 'Pada APK Android, izin Notifikasi, Alarm Tepat Waktu, Lokasi, dan Foreground Service Media Playback hanya dipakai untuk menjalankan jadwal sholat, Kompas Kiblat, pemutaran suara adzan penuh tepat waktu, serta pemutaran Murotal & Ruqyah di latar belakang lengkap dengan kontrol di panel notifikasi.',
       },
       {
         heading: '5. Koneksi Pihak Ketiga & Kontak',
-        body: 'Saat online, aplikasi menghubungi server publik Kemenag/MyQuran, EQuran.id, Aladhan, Al Quran Cloud, jsDelivr (hadits), Hugging Face (kitab klasik), serta layanan terjemahan untuk menampilkan teks Arab & terjemahan Bahasa Indonesia. Pertanyaan privasi dapat dikirim ke aedstudiocreative@gmail.com.',
+        body: 'Saat online, aplikasi menghubungi server publik Kemenag/MyQuran, EQuran.id, Aladhan, Al Quran Cloud, jsDelivr (hadits), Hugging Face (kitab klasik), serta penyedia terjemahan (clients5.google.com, translate.googleapis.com, dan MyMemory) untuk menampilkan teks Arab & terjemahan Bahasa Indonesia. Pertanyaan privasi dapat dikirim ke aedstudiocreative@gmail.com.',
       },
     ],
   },

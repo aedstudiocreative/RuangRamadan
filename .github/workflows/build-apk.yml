@@ -11,9 +11,9 @@ on:
         required: false
         default: '2.0.0'
       version_code:
-        description: 'Android versionCode (integer naik tiap rilis, contoh: 2)'
+        description: 'Android versionCode (kosongkan agar naik otomatis tiap build)'
         required: false
-        default: '2'
+        default: ''
 
 permissions:
   contents: write
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Resolve APK version metadata
+      - name: Resolve APK version metadata (monotonic versionCode)
         id: ver
         run: |
           PKG_VER=$(node -p "require('./package.json').version || '2.0.0'")
@@ -46,24 +46,31 @@ jobs:
 
           if [ -n "${{ github.event.inputs.version_code }}" ]; then
             VER_CODE="${{ github.event.inputs.version_code }}"
-          else
-            # Derive monotonic integer from semver: e.g. 2.0.0 -> 2, 2.1.3 -> 20103? Keep safe >=2 using major.minor
-            IFS='.' read -r MAJ MIN PAT <<< "$VER_NAME"
-            MAJ=${MAJ:-2}
-            MIN=${MIN:-0}
-            PAT=${PAT:-0}
-            if [ "$MIN" = "0" ] && [ "$PAT" = "0" ]; then
-              VER_CODE="$MAJ"
-            else
-              VER_CODE=$((MAJ * 10000 + MIN * 100 + PAT))
+            if ! [[ "$VER_CODE" =~ ^[0-9]+$ ]] || [ "$VER_CODE" -le 0 ]; then
+              echo "ERROR: version_code harus berupa bilangan bulat positif."
+              exit 1
             fi
+          else
+            # Monotonic versionCode: selalu lebih besar dari build sebelumnya tanpa bentrok antar versi.
+            # Contoh v2.0.0 run #1 -> 20000001 (lebih besar dari versi lama versionCode=2).
+            IFS='.' read -r MAJ MIN PAT <<< "$VER_NAME"
+            MAJ=$(echo "${MAJ:-2}" | tr -cd '0-9'); MAJ=${MAJ:-2}
+            MIN=$(echo "${MIN:-0}" | tr -cd '0-9'); MIN=${MIN:-0}
+            PAT=$(echo "${PAT:-0}" | tr -cd '0-9'); PAT=${PAT:-0}
+            RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+            VER_CODE=$((MAJ * 10000000 + MIN * 100000 + PAT * 1000 + RUN_NUM))
+          fi
+
+          if [ "$VER_CODE" -ge 2100000000 ]; then
+            echo "ERROR: versionCode ($VER_CODE) mendekati batas int32 Android."
+            exit 1
           fi
 
           echo "version_name=$VER_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VER_CODE" >> "$GITHUB_OUTPUT"
           echo "APP_VERSION_NAME=$VER_NAME" >> "$GITHUB_ENV"
           echo "APP_VERSION_CODE=$VER_CODE" >> "$GITHUB_ENV"
-          echo "Building Ruang Ramadan APK v${VER_NAME} (versionCode=${VER_CODE})"
+          echo "Building Ruang Ramadan APK v${VER_NAME} (versionCode=${VER_CODE}, run=#${GITHUB_RUN_NUMBER})"
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -84,6 +91,36 @@ jobs:
           fi
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+
+      - name: Check signing secrets availability
+        id: signing_check
+        env:
+          HAS_KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+          HAS_KSP: ${{ secrets.SIGNING_KEYSTORE_PASSWORD != '' }}
+          HAS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          HAS_KP: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_KSP" = "true" ] && [ "$HAS_ALIAS" = "true" ] && [ "$HAS_KP" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            if [ "$HAS_KS" = "true" ]; then
+              echo "mode=secret" >> "$GITHUB_OUTPUT"
+              echo "Signing mode: SIGNING_KEYSTORE_BASE64 permanen aktif — Debug & Release APK ditandatangani dengan sertifikat yang sama (update tanpa uninstall)."
+            else
+              echo "mode=generated" >> "$GITHUB_OUTPUT"
+              echo "::warning::SIGNING_KEYSTORE_BASE64 belum diset. Release APK memakai sertifikat sementara sehingga tidak bisa menimpa versi lama tanpa uninstall. Tambahkan SIGNING_KEYSTORE_BASE64 di GitHub Secrets agar update selalu bisa dipasang langsung."
+            fi
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "mode=debug-only" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secrets belum lengkap — hanya Debug APK yang dibuat (memakai debug.keystore dari cache agar konsisten antar build)."
+          fi
+
+      - name: Cache persistent debug keystore (fallback tanpa secret)
+        if: steps.signing_check.outputs.mode != 'secret'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ruang-ramadan-debug-keystore-v1
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
@@ -151,6 +188,29 @@ jobs:
       - name: Verify Android version in build.gradle
         run: grep -E "versionCode|versionName|applicationId" android/app/build.gradle
 
+      - name: Prepare signing keystore for unified in-place updates
+        if: steps.signing_check.outputs.enabled == 'true'
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          rm -f android/app/signing.keystore
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/signing.keystore
+            echo "Keystore permanen berhasil dimuat dari SIGNING_KEYSTORE_BASE64."
+          else
+            keytool -genkeypair -noprompt \
+              -keystore android/app/signing.keystore \
+              -alias "$SIGNING_KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass:env SIGNING_KEYSTORE_PASSWORD \
+              -keypass:env SIGNING_KEY_PASSWORD \
+              -dname "CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID"
+            echo "Keystore sementara dibuat untuk run ini (tambahkan SIGNING_KEYSTORE_BASE64 untuk sertifikat permanen)."
+          fi
+
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
 
@@ -158,10 +218,38 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Rename Debug APK output
+      - name: Sign & package Debug APK (unified cert when secret is set)
+        env:
+          SIGNING_MODE: ${{ steps.signing_check.outputs.mode }}
+          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk "Ruang-Ramadan-v${APP_VERSION_NAME}-debug.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "Ruang-Ramadan-debug.apk"
+          RAW_DEBUG="android/app/build/outputs/apk/debug/app-debug.apk"
+          OUT_DEBUG="Ruang-Ramadan-v${APP_VERSION_NAME}-debug.apk"
+          if [ "$SIGNING_MODE" = "secret" ] && [ -f "android/app/signing.keystore" ]; then
+            ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign 2>/dev/null | sort -V | tail -n 1)
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+            cp "$RAW_DEBUG" Ruang-Ramadan-debug-unsigned.apk
+            zip -d Ruang-Ramadan-debug-unsigned.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" >/dev/null 2>&1 || true
+            "$ZIPALIGN" -f 4 Ruang-Ramadan-debug-unsigned.apk Ruang-Ramadan-debug-aligned.apk
+            "$APKSIGNER" sign \
+              --ks android/app/signing.keystore \
+              --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
+              --ks-key-alias "$SIGNING_KEY_ALIAS" \
+              --key-pass env:SIGNING_KEY_PASSWORD \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "$OUT_DEBUG" \
+              Ruang-Ramadan-debug-aligned.apk
+            rm -f Ruang-Ramadan-debug-unsigned.apk Ruang-Ramadan-debug-aligned.apk
+            echo "Debug APK ditandatangani dengan keystore permanen (SIGNING_KEYSTORE_BASE64) — bisa update langsung menimpa Debug maupun Release."
+          else
+            cp "$RAW_DEBUG" "$OUT_DEBUG"
+            echo "Debug APK memakai debug.keystore (disimpan di cache GitHub Actions antar run)."
+          fi
+          cp "$OUT_DEBUG" "Ruang-Ramadan-debug.apk"
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -170,50 +258,14 @@ jobs:
           path: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-debug.apk
           retention-days: 30
 
-      - name: Check signing secrets availability
-        id: signing_check
-        env:
-          HAS_KS: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
-          HAS_KSP: ${{ secrets.SIGNING_KEYSTORE_PASSWORD != '' }}
-          HAS_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
-          HAS_KP: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
-        run: |
-          if [ "$HAS_KSP" = "true" ] && [ "$HAS_ALIAS" = "true" ] && [ "$HAS_KP" = "true" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-            if [ "$HAS_KS" = "true" ]; then
-              echo "mode=secret" >> "$GITHUB_OUTPUT"
-              echo "Signing mode: menggunakan SIGNING_KEYSTORE_BASE64 dari GitHub Secrets."
-            else
-              echo "mode=generated" >> "$GITHUB_OUTPUT"
-              echo "Signing mode: SIGNING_KEYSTORE_BASE64 kosong — membuat signing.keystore sementara dengan DN AED STUDIO CREATIVE."
-            fi
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Signing secrets belum lengkap (minimal butuh SIGNING_KEYSTORE_PASSWORD, SIGNING_KEY_ALIAS, dan SIGNING_KEY_PASSWORD) — melewati build Release APK."
-          fi
-
-      - name: Build Signed Release APK (using GitHub Secrets only)
+      - name: Build Signed Release APK
         if: steps.signing_check.outputs.enabled == 'true'
         env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         working-directory: android
         run: |
-          rm -f app/signing.keystore
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/signing.keystore
-          else
-            keytool -genkeypair -noprompt \
-              -keystore app/signing.keystore \
-              -alias "$SIGNING_KEY_ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass:env SIGNING_KEYSTORE_PASSWORD \
-              -keypass:env SIGNING_KEY_PASSWORD \
-              -dname "CN=AED STUDIO CREATIVE, OU=MALANGBONG, O=GARUT, C=ID"
-          fi
-
           ./gradlew assembleRelease --no-daemon --stacktrace
 
           RELEASE_APK=""
@@ -234,7 +286,9 @@ jobs:
             exit 1
           fi
 
-          "$ZIPALIGN" -f 4 "$RELEASE_APK" ../Ruang-Ramadan-aligned.apk
+          cp "$RELEASE_APK" ../Ruang-Ramadan-release-raw.apk
+          zip -d ../Ruang-Ramadan-release-raw.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" >/dev/null 2>&1 || true
+          "$ZIPALIGN" -f 4 ../Ruang-Ramadan-release-raw.apk ../Ruang-Ramadan-aligned.apk
           "$APKSIGNER" sign \
             --ks app/signing.keystore \
             --ks-pass env:SIGNING_KEYSTORE_PASSWORD \
@@ -245,10 +299,10 @@ jobs:
             --v3-signing-enabled true \
             --out "../Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" \
             ../Ruang-Ramadan-aligned.apk
-          rm -f ../Ruang-Ramadan-aligned.apk
+          rm -f ../Ruang-Ramadan-release-raw.apk ../Ruang-Ramadan-aligned.apk
           cp "../Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" ../Ruang-Ramadan-signed.apk
 
-      - name: Verify APK signature (AED.RSA & certificate DN)
+      - name: Verify APK signature (AED.RSA, DN & SHA-256)
         if: steps.signing_check.outputs.enabled == 'true'
         run: |
           echo "=== META-INF Signature Entries ==="
@@ -259,14 +313,37 @@ jobs:
             exit 1
           fi
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
-          echo "=== Certificate Subject DN ==="
+          echo "=== Certificate Subject DN & SHA-256 ==="
           CERT_OUT=$("$APKSIGNER" verify --print-certs "Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk")
           echo "$CERT_OUT"
           if ! echo "$CERT_OUT" | grep -q 'CN=AED STUDIO CREATIVE'; then
             echo "ERROR: DN sertifikat tidak memuat CN=AED STUDIO CREATIVE."
             exit 1
           fi
-          echo "OK: Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk terverifikasi (v${APP_VERSION_NAME}, META-INF/AED.RSA)."
+          SHA256=$(echo "$CERT_OUT" | grep -i 'SHA-256 digest' | head -n 1 || true)
+          echo "CERT_SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "OK: Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk terverifikasi (v${APP_VERSION_NAME}, code=${APP_VERSION_CODE}, META-INF/AED.RSA)."
+
+      - name: Write build & upgrade summary
+        if: always()
+        env:
+          SIGNING_MODE: ${{ steps.signing_check.outputs.mode }}
+        run: |
+          {
+            echo "### Ruang Ramadan APK v${APP_VERSION_NAME} (versionCode \`${APP_VERSION_CODE}\`)"
+            echo "- **Application ID:** \`com.aedstudiocreative.ruangramadan\`"
+            echo "- **Mode Signing:** \`${SIGNING_MODE}\`"
+            if [ -n "${CERT_SHA256:-}" ]; then
+              echo "- **Sertifikat Release:** \`${CERT_SHA256}\`"
+            fi
+            if [ "$SIGNING_MODE" = "secret" ]; then
+              echo "- **In-Place Upgrade:** Aktif untuk **Debug & Release APK** (cukup pasang menimpa versi sebelumnya tanpa uninstall)."
+            elif [ "$SIGNING_MODE" = "generated" ]; then
+              echo "- **Catatan:** \`SIGNING_KEYSTORE_BASE64\` belum diatur. Tambahkan ke GitHub Secrets agar semua Release APK berikutnya bisa dipasang menimpa versi lama tanpa uninstall."
+            else
+              echo "- **Catatan:** Debug APK memakai \`debug.keystore\` dari cache GitHub Actions. Untuk jaminan permanen seumur hidup, atur 4 secret signing termasuk \`SIGNING_KEYSTORE_BASE64\`."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Cleanup temporary keystore file
         if: always()
@@ -287,19 +364,20 @@ jobs:
           name: "Ruang Ramadan v${{ steps.ver.outputs.version_name }}"
           generate_release_notes: false
           body: |
-            ## Ruang Ramadan v${{ steps.ver.outputs.version_name }} (APK Release)
+            ## Ruang Ramadan v${{ steps.ver.outputs.version_name }} (APK build \`${{ steps.ver.outputs.version_code }}\`)
 
             ### Pembaruan Utama
-            - **Pustaka Hadits Sahih**: 36.313+ hadits Arab & Indonesia dari 7 kitab (*Shahih al-Bukhari, Shahih Muslim, Sunan Abu Dawud, Jami’ at-Tirmidzi, Sunan an-Nasa’i, Sunan Ibnu Majah*, & *Muwaththa’ Imam Malik*) dengan **396 judul bab berbahasa Indonesia**.
-            - **Kitab Kuning & Terjemahan Bahasa Indonesia**: 8.589 kitab klasik al-Maktaba al-Shamela v4 lengkap judul & terjemahan Bahasa Indonesia (isi halaman, daftar isi, ringkasan, dan catatan kaki).
-            - **Kategori Baru Ilmu Hikmah**: 667 kitab klasik syar’i dalam 5 sub-kategori (*Hikmah & Tasawuf, Do’a, Wirid & Dzikir, Tibbun Nabawi & Pengobatan, Ruqyah & Perlindungan,* & *Firasat, Ta’bir & Wasiat*).
-            - **Menu 3 Garis Terpadu**: Pengaturan Notifikasi, Cara Penggunaan, Tentang Aplikasi, Syarat & Ketentuan, Kebijakan & Privasi, dan Info Kontak.
-            - **Single Full-Screen Native Splash**: Transisi masuk aplikasi langsung dan bersih untuk mode Siang maupun Malam di Android 10–16.
-            - **Auto-Deploy GitHub Pages** & cache offline Hadits CDN.
+            - **Adzan Offline Multi-Muadzin**: Semua pilihan suara adzan (*Masjidil Haram/Makkah, Masjid Nabawi/Madinah, Mishary Rashid Alafasy,* dan *Subuh*) tertanam offline di dalam APK dan disinkronkan langsung ke pengaturan native Android serta uji putar instan.
+            - **Pemutar Latar Belakang Murotal & Ruqyah**: Murotal 30 Juz dan 224 ayat Ruqyah Syar’iyyah (8 qari dunia / 1.792 rekaman) tetap berputar di latar belakang lintas tab maupun saat layar terkunci, dilengkapi bilah mini mengambang di aplikasi dan **pemutar mini di panel notifikasi** (*Sebelumnya, Jeda/Putar, Berikutnya,* dan tombol *Hentikan* di bawahnya).
+            - **Terjemahan Kitab Kuning Lebih Stabil & KBBI**: Pembaruan mesin terjemahan native (`CapacitorHttp` POST tanpa batas panjang URL) dengan fallback multi-penyedia (`clients5`, `translate.googleapis.com`, `MyMemory`), antrean prioritas halaman aktif, perapian istilah Islami serta ejaan sesuai KBBI VI & EYD V, dan penataan catatan kaki yang bersih.
+            - **Tarik untuk Refresh & Scroll Mulus**: Fitur *Pull-to-Refresh* dengan ikon muat ulang di seluruh halaman serta perbaikan pengguliran layar sentuh di Android WebView & browser mobile.
+            - **Pustaka Hadits Sahih & Ilmu Hikmah**: 36.313+ hadits Arab & Indonesia (396 bab Indonesia), 8.589 Kitab Kuning al-Maktaba al-Shamela v4, dan 667 kitab Ilmu Hikmah dalam 5 sub-kategori syar’i dengan susunan kategori rapi setara menu Do’a.
+            - **Menu 3 Garis Terpadu & Splash Screen Tunggal**: Pengaturan Notifikasi, Cara Penggunaan, Tentang Aplikasi, Syarat & Ketentuan, Kebijakan & Privasi, Info Kontak, dan transisi splash screen native penuh Siang/Malam.
+            - **Perbaikan Build Android (Kotlin) & Upgrade Tanpa Uninstall**: Perbaikan kompatibilitas plugin notifikasi Capacitor 9, `versionCode` naik otomatis tiap build, dan tanda tangan terpadu untuk Debug & Release APK saat `SIGNING_KEYSTORE_BASE64` aktif.
 
-            ### Catatan Pemasangan Update
-            - Jika rilis sebelumnya ditandatangani dengan `SIGNING_KEYSTORE_BASE64` yang sama, update dapat dipasang langsung menimpa versi lama.
-            - Bila memakai keystore sementara, hapus aplikasi lama terlebih dahulu sebelum memasang APK v${{ steps.ver.outputs.version_name }}.
+            ### Catatan Pemasangan Update (Tanpa Hapus Aplikasi Lama)
+            - Selama APK sebelumnya dan APK terbaru memakai sertifikat yang sama (`SIGNING_KEYSTORE_BASE64`), **update dapat dipasang langsung menimpa versi lama** tanpa menghapus data tersimpan.
+            - Jika APK yang sedang terpasang sebelumnya berasal dari sertifikat sementara yang berbeda, cukup **hapus sekali** saat beralih ke APK bersertifikat permanen — setelah itu semua pembaruan berikutnya langsung menimpa versi lama.
           fail_on_unmatched_files: false
           files: |
             Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-debug.apk
