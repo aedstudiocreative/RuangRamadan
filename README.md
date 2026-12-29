@@ -49,6 +49,7 @@ Aplikasi pendamping ibadah harian dan Ramadan berbasis web (**PWA**) serta **And
 
 ## Catatan Pembaruan v2.0.0
 
+- **Jadwal Khusus Sahur & 5 Suara Tradisional Indonesia**: Pengaturan jam sahur manual (dengan preset cepat & indikator selisih ke Imsak) di tab khusus **Jadwal Sahur** dalam Pengaturan Notifikasi, lengkap dengan 5 suara bangun sahur lucu & unik offline (*Ronda Kentongan & Bedug Kampung, Emak-Emak Panci & Tutup Wajan, Toa Masjid & Bedug Kocak, Bocil Keliling Kampung,* dan *Bapak Ronda Santai*) beserta tombol pratinjau langsung.
 - **Adzan Offline Multi-Muadzin**: 4 rekaman adzan penuh berbeda tertanam offline di APK dan otomatis sinkron dengan muadzin pilihan pengguna (termasuk uji putar langsung).
 - **Pemutar Latar Belakang Murotal & Ruqyah**: Audio tetap aktif lintas tab/layar mati dengan bilah mini aplikasi dan pemutar mini notifikasi Android (`Sebelumnya`, `Jeda/Putar`, `Berikutnya`, dan `Hentikan` di bawahnya).
 - **Perbaikan Terjemahan Kitab Kuning & KBBI**: Request native `CapacitorHttp` (`POST`), fallback multi-penyedia dengan cooldown independen, antrean prioritas halaman aktif, catatan kaki terstruktur rapi, serta perapian istilah & ejaan sesuai KBBI VI dan EYD V.

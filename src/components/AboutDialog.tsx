@@ -106,6 +106,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4 space-y-2">
             <h3 className="text-[13px] font-bold text-[var(--text)]">Pembaruan Terbaru (v2.0.0)</h3>
             <ul className="space-y-1.5 text-[12.5px] text-[var(--muted)] leading-relaxed list-disc pl-4">
+              <li>Jadwal khusus <strong>Sahur</strong> dengan jam manual, preset cepat, indikator jarak ke Imsak, dan 5 pilihan suara teriakan bangun sahur khas tradisional Indonesia yang realistis &amp; hemat ruang (format ringkas <code>.m4a</code>, dimuat saat dibutuhkan di web/PWA dan tertanam offline di APK).</li>
               <li>Perbaikan suara adzan APK agar selalu mengikuti muadzin pilihan (4 rekaman offline + uji putar langsung).</li>
               <li>Pemutar Murotal 30 Juz &amp; Ruqyah latar belakang dengan bilah mini aplikasi dan panel notifikasi (Sebelumnya, Jeda/Putar, Berikutnya, dan Hentikan).</li>
               <li>Perbaikan mesin terjemahan Kitab Kuning via HTTP native Android (POST), fallback multi-penyedia, perapian ejaan KBBI VI &amp; EYD V, serta catatan kaki rapi.</li>

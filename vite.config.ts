@@ -81,6 +81,18 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
           runtimeCaching: [
             {
+              urlPattern: /\/audio\/.*\.(m4a|ogg)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'sahur-audio-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {statuses: [0, 200]},
+              },
+            },
+            {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {

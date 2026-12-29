@@ -18,6 +18,8 @@ interface AppMenuDrawerProps {
   onClose: () => void;
   notifEnabled: boolean;
   activeNotifCount: number;
+  sahurEnabled?: boolean;
+  sahurTime?: string;
   onOpenNotifSettings: () => void;
   onOpenAbout: () => void;
   onOpenInfoPage: (page: InfoPageType) => void;
@@ -141,6 +143,8 @@ export function AppMenuDrawer({
   onClose,
   notifEnabled,
   activeNotifCount,
+  sahurEnabled = false,
+  sahurTime = '03:30',
   onOpenNotifSettings,
   onOpenAbout,
   onOpenInfoPage,
@@ -206,12 +210,16 @@ export function AppMenuDrawer({
               <MenuRow
                 label="Pengaturan Notifikasi"
                 desc={
-                  notifEnabled
-                    ? `Adzan & pengingat · ${activeNotifCount} waktu sholat aktif`
-                    : 'Nonaktif · ketuk untuk mengatur adzan'
+                  notifEnabled && sahurEnabled
+                    ? `${activeNotifCount} sholat aktif · Sahur ${sahurTime}`
+                    : notifEnabled
+                      ? `Adzan & pengingat · ${activeNotifCount} waktu sholat aktif`
+                      : sahurEnabled
+                        ? `Alarm Sahur aktif · pukul ${sahurTime}`
+                        : 'Adzan sholat & alarm bangun sahur'
                 }
-                badge={notifEnabled ? 'Aktif' : undefined}
-                Icon={notifEnabled ? Bell : BellOff}
+                badge={notifEnabled || sahurEnabled ? 'Aktif' : undefined}
+                Icon={notifEnabled || sahurEnabled ? Bell : BellOff}
                 onClick={() => {
                   onClose();
                   onOpenNotifSettings();

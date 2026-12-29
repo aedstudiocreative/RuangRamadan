@@ -25,8 +25,8 @@ const PAGE_CONTENT: Record<
         body: 'Buka tab Jadwal lalu tekan Deteksi GPS Akurat atau cari salah satu dari 517 kabupaten/kota Indonesia. Jadwal imsakiyah dan waktu sholat otomatis tersimpan agar tetap bisa dilihat saat offline.',
       },
       {
-        heading: '2. Notifikasi & Suara Adzan Offline Multi-Muadzin',
-        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pilih mode Suara Adzan Penuh (Makkah / Masjidil Haram, Madinah / Masjid Nabawi, Alafasy, atau Subuh) atau Nada Lembut, lalu coba tombol uji suara untuk mendengar muadzin pilihan. Di APK Android, ke-4 rekaman adzan tersimpan offline, tetap berkumandang meski tombol volume ditekan atau bilah notifikasi diusap, dan berhenti ketika Anda menekan Hentikan atau menggeser notifikasi ke kiri/kanan.',
+        heading: '2. Adzan Multi-Muadzin & Jadwal Khusus Sahur',
+        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pada tab Adzan & Sholat, pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Pada tab Jadwal Sahur, atur jam bangun sahur secara manual dan pilih 1 dari 5 suara teriakan bangun sahur khas tradisional Indonesia yang realistis (Ronda Kentongan, Emak-Emak Panci, Toa Masjid, Bocil Keliling, atau Bapak Ronda) dalam format ringkas .m4a yang hemat ruang. Di web/PWA suara otomatis disimpan ke cache saat pertama diputar, sedangkan di APK Android seluruh rekaman tersimpan offline dan tetap berbunyi hingga Anda menekan Hentikan atau menggeser notifikasi.',
       },
       {
         heading: '3. Al-Qur’an, Hadits Sahih, Kitab Kuning & Do’a',

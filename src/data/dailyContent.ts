@@ -87,6 +87,50 @@ export const ADZAN_TRACKS: {id: 'makkah' | 'madinah' | 'mishary'; label: string;
   },
 ];
 
+export const SAHUR_TRACKS: {
+  id: 'kentongan' | 'panci' | 'toa' | 'bocil' | 'sunda';
+  label: string;
+  shortLabel: string;
+  desc: string;
+  file: string;
+}[] = [
+  {
+    id: 'kentongan',
+    label: 'Ronda Kentongan & Bedug Kampung',
+    shortLabel: 'Kentongan Ronda',
+    desc: 'Teriakan bapak ronda lantang disertai kentongan bambu asli & bedug',
+    file: 'audio/sahur_kentongan.m4a',
+  },
+  {
+    id: 'panci',
+    label: 'Emak-Emak Panci & Tutup Wajan',
+    shortLabel: 'Emak Panci',
+    desc: 'Teriakan emak heboh bangunin sahur sambil memukul panci & tutup wajan',
+    file: 'audio/sahur_panci.m4a',
+  },
+  {
+    id: 'toa',
+    label: 'Toa Masjid & Bedug Kocak',
+    shortLabel: 'Toa Masjid',
+    desc: 'Teriakan bergema khas toa masjid & bedug lengkap dengan candaan selimut',
+    file: 'audio/sahur_toa.m4a',
+  },
+  {
+    id: 'bocil',
+    label: 'Bocil Keliling Kampung (Ceria)',
+    shortLabel: 'Bocil Keliling',
+    desc: 'Dua bocil teriak heboh “Tung tung tung sahur!” dengan galon & kaleng',
+    file: 'audio/sahur_bocil.m4a',
+  },
+  {
+    id: 'sunda',
+    label: 'Bapak Ronda Santai (Sunda-Jawa)',
+    shortLabel: 'Bapak Ronda',
+    desc: 'Teriakan ceria “Wilujeng sahur, dulur-dulur!” ditemani kolotok & kentongan',
+    file: 'audio/sahur_sunda.m4a',
+  },
+];
+
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   enabled: false,
   leadMinutes: 0,
@@ -101,6 +145,12 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
     ashar: true,
     maghrib: true,
     isya: true,
+  },
+  sahur: {
+    enabled: false,
+    time: '03:30',
+    track: 'kentongan',
+    volume: 0.9,
   },
 };
 

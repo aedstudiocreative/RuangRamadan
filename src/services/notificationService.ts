@@ -7,18 +7,31 @@ import {
   DailyPrayerTimes,
   NotifiablePrayerKey,
   NotificationSettings,
+  SahurAlarmSettings,
+  SahurTrackId,
   ThemeMode,
 } from '../types/ramadan';
-import {ADZAN_TRACKS, DEFAULT_NOTIFICATION_SETTINGS, PRAYER_LABELS} from '../data/dailyContent';
+import {
+  ADZAN_TRACKS,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  PRAYER_LABELS,
+  SAHUR_TRACKS,
+} from '../data/dailyContent';
+
+export type ActiveAlarmKind = 'adzan' | 'sahur' | null;
 
 const NOTIF_SETTINGS_KEY = 'ruang-ramadan-notif-settings-v1';
 const LAST_FIRED_KEY = 'ruang-ramadan-notif-last-fired';
+const LAST_SAHUR_FIRED_KEY = 'ruang-ramadan-sahur-last-fired';
 export const ADZAN_ACTION_TYPE_ID = 'ADZAN_ALERT';
 export const STOP_ADZAN_ACTION_ID = 'stop-adzan';
 
 let activeAdzanAudio: HTMLAudioElement | null = null;
+let activeAlarmKind: ActiveAlarmKind = null;
+let activeSahurTrackPreview: SahurTrackId | null = null;
 let activeAdzanNotificationIds: number[] = [];
 let adzanListeners: Set<(playing: boolean) => void> = new Set();
+let alarmKindListeners: Set<(kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null) => void> = new Set();
 let preloadedAudioMap = new Map<string, HTMLAudioElement>();
 let listenersInitialized = false;
 
@@ -37,13 +50,30 @@ export function subscribeAdzanState(fn: (playing: boolean) => void): () => void 
   };
 }
 
-function emitAdzanState(playing: boolean) {
+export function subscribeAlarmKind(
+  fn: (kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null) => void
+): () => void {
+  alarmKindListeners.add(fn);
+  return () => {
+    alarmKindListeners.delete(fn);
+  };
+}
+
+function emitAdzanState(playing: boolean, kind: ActiveAlarmKind = null, sahurTrack: SahurTrackId | null = null) {
+  activeAlarmKind = playing ? kind || 'adzan' : null;
+  activeSahurTrackPreview = playing && activeAlarmKind === 'sahur' ? sahurTrack : null;
   adzanListeners.forEach((fn) => fn(playing));
+  alarmKindListeners.forEach((fn) => fn(activeAlarmKind, activeSahurTrackPreview));
 }
 
 function getAdzanAudioUrl(trackId: AdzanTrackId, prayerKey: NotifiablePrayerKey): string {
   const track = ADZAN_TRACKS.find((t) => t.id === trackId) || ADZAN_TRACKS[0];
   return prayerKey === 'subuh' ? track.fajrUrl : track.url;
+}
+
+export function getSahurAudioUrl(trackId: SahurTrackId): string {
+  const track = SAHUR_TRACKS.find((t) => t.id === trackId) || SAHUR_TRACKS[0];
+  return `${import.meta.env.BASE_URL}${track.file}`;
 }
 
 /**
@@ -67,6 +97,24 @@ export function preloadAdzanAudio(trackId: AdzanTrackId = 'makkah') {
       // ignore preload failures
     }
   });
+}
+
+/**
+ * Preload selected compact Indonesian Sahur wake-up audio (.m4a).
+ */
+export function preloadSahurAudio(trackId: SahurTrackId = 'kentongan') {
+  if (typeof window === 'undefined' || isNativeAndroidApp()) return;
+  const url = getSahurAudioUrl(trackId);
+  if (preloadedAudioMap.has(url)) return;
+  try {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = url;
+    audio.load();
+    preloadedAudioMap.set(url, audio);
+  } catch {
+    // ignore preload failures
+  }
 }
 
 async function dismissActiveAdzanNotifications() {
@@ -187,12 +235,29 @@ export function getNotificationSettings(): NotificationSettings {
     const raw = localStorage.getItem(NOTIF_SETTINGS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<NotificationSettings>;
+      const sahurRaw = parsed.sahur || ({} as Partial<SahurAlarmSettings>);
+      const validTime = typeof sahurRaw.time === 'string' && /^\d{2}:\d{2}$/.test(sahurRaw.time)
+        ? sahurRaw.time
+        : DEFAULT_NOTIFICATION_SETTINGS.sahur.time;
+      const validTrack = SAHUR_TRACKS.some((t) => t.id === sahurRaw.track)
+        ? (sahurRaw.track as SahurTrackId)
+        : DEFAULT_NOTIFICATION_SETTINGS.sahur.track;
+      const validVol = typeof sahurRaw.volume === 'number' && Number.isFinite(sahurRaw.volume)
+        ? Math.max(0.1, Math.min(1, sahurRaw.volume))
+        : DEFAULT_NOTIFICATION_SETTINGS.sahur.volume;
+
       return {
         ...DEFAULT_NOTIFICATION_SETTINGS,
         ...parsed,
         prayers: {
           ...DEFAULT_NOTIFICATION_SETTINGS.prayers,
           ...(parsed.prayers || {}),
+        },
+        sahur: {
+          enabled: Boolean(sahurRaw.enabled),
+          time: validTime,
+          track: validTrack,
+          volume: validVol,
         },
       };
     }
@@ -281,7 +346,9 @@ export async function hideNativeSplash() {
 
 interface NativeAdzanBridge {
   setAdzanSettings?: (trackId: string, mode: string, volume: number) => void;
+  setSahurSettings?: (trackId: string, volume: number) => void;
   previewAdzan?: (trackId: string, volume: number, isSubuh: boolean) => void;
+  previewSahur?: (trackId: string, volume: number) => void;
   stopAdzan?: () => void;
 }
 
@@ -293,10 +360,15 @@ function getNativeAdzanBridge(): NativeAdzanBridge | undefined {
 export function syncNativeAdzanSettings(settings: NotificationSettings) {
   if (!isNativeAndroidApp()) return;
   try {
-    getNativeAdzanBridge()?.setAdzanSettings?.(
+    const bridge = getNativeAdzanBridge();
+    bridge?.setAdzanSettings?.(
       settings.adzanTrack,
       settings.adzanMode,
       settings.volume
+    );
+    bridge?.setSahurSettings?.(
+      settings.sahur.track,
+      settings.sahur.volume
     );
   } catch {
     // ignore if bridge unavailable
@@ -314,9 +386,67 @@ export function previewNativeAdzan(
     if (!bridge?.previewAdzan) return false;
     bridge.setAdzanSettings?.(trackId, 'full', volume);
     bridge.previewAdzan(trackId, volume, isSubuh);
-    emitAdzanState(true);
+    emitAdzanState(true, 'adzan');
     return true;
   } catch {
+    return false;
+  }
+}
+
+export function previewNativeSahur(trackId: SahurTrackId, volume: number): boolean {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    const bridge = getNativeAdzanBridge();
+    if (!bridge?.previewSahur) return false;
+    bridge.setSahurSettings?.(trackId, volume);
+    bridge.previewSahur(trackId, volume);
+    emitAdzanState(true, 'sahur', trackId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Play selected bundled Indonesian Sahur wake-up audio cleanly.
+ */
+export async function playSahurAlarm(
+  trackId: SahurTrackId = 'kentongan',
+  volume = 0.9,
+  loopUntilStopped = true
+): Promise<boolean> {
+  stopAdzanAudio(false);
+  const src = getSahurAudioUrl(trackId);
+  try {
+    const cached = preloadedAudioMap.get(src);
+    const audio = cached || new Audio(src);
+    if (!cached) {
+      audio.preload = 'auto';
+      preloadedAudioMap.set(src, audio);
+    } else {
+      audio.currentTime = 0;
+    }
+    audio.volume = Math.max(0.1, Math.min(1, volume));
+    audio.loop = loopUntilStopped;
+    audio.onended = () => {
+      if (!audio.loop) {
+        activeAdzanAudio = null;
+        emitAdzanState(false);
+      }
+    };
+    audio.onerror = () => {
+      activeAdzanAudio = null;
+      emitAdzanState(false);
+      playReminderChime(volume);
+    };
+    activeAdzanAudio = audio;
+    emitAdzanState(true, 'sahur', trackId);
+    await audio.play();
+    return true;
+  } catch {
+    activeAdzanAudio = null;
+    emitAdzanState(false);
+    playReminderChime(volume);
     return false;
   }
 }
@@ -357,7 +487,7 @@ export async function playFullAdzan(
       playReminderChime(volume);
     };
     activeAdzanAudio = audio;
-    emitAdzanState(true);
+    emitAdzanState(true, 'adzan');
     await audio.play();
     return true;
   } catch {
@@ -446,7 +576,7 @@ export async function syncNativeAdzanAlarms(
       await LocalNotifications.cancel({notifications: pending.notifications});
     }
 
-    if (!settings.enabled) return 0;
+    if (!settings.enabled && !settings.sahur.enabled) return 0;
 
     const perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') {
@@ -495,48 +625,85 @@ export async function syncNativeAdzanAlarms(
       extra: Record<string, string>;
     }> = [];
 
-    let idCounter = 1001;
-    for (const day of upcomingDays) {
-      for (const prayer of prayerOrder) {
-        if (!settings.prayers[prayer]) continue;
-        const timeStr = day[prayer];
-        const m = timeStr.match(/^(\d{2}):(\d{2})$/);
-        if (!m) continue;
-        const alarmDate = new Date(`${day.dateISO}T${m[1]}:${m[2]}:00`);
-        alarmDate.setMinutes(alarmDate.getMinutes() - settings.leadMinutes);
-        if (alarmDate.getTime() <= nowMs + 1000) continue;
+    if (settings.enabled) {
+      let idCounter = 1001;
+      for (const day of upcomingDays) {
+        for (const prayer of prayerOrder) {
+          if (!settings.prayers[prayer]) continue;
+          const timeStr = day[prayer];
+          const m = timeStr.match(/^(\d{2}):(\d{2})$/);
+          if (!m) continue;
+          const alarmDate = new Date(`${day.dateISO}T${m[1]}:${m[2]}:00`);
+          alarmDate.setMinutes(alarmDate.getMinutes() - settings.leadMinutes);
+          if (alarmDate.getTime() <= nowMs + 1000) continue;
 
-        const isSubuh = prayer === 'subuh';
-        const label = PRAYER_LABELS[prayer];
-        const isNow = settings.leadMinutes === 0;
-        const title = isNow
-          ? `Waktu ${label} telah tiba (${timeStr})`
-          : `${settings.leadMinutes} menit menuju ${label} (${timeStr})`;
-        const body =
-          prayer === 'maghrib'
-            ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`
-            : prayer === 'imsak'
-              ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur.`
-              : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`;
+          const isSubuh = prayer === 'subuh';
+          const label = PRAYER_LABELS[prayer];
+          const isNow = settings.leadMinutes === 0;
+          const title = isNow
+            ? `Waktu ${label} telah tiba (${timeStr})`
+            : `${settings.leadMinutes} menit menuju ${label} (${timeStr})`;
+          const body =
+            prayer === 'maghrib'
+              ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`
+              : prayer === 'imsak'
+                ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur.`
+                : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`;
 
-        notifications.push({
-          id: idCounter++,
-          title,
-          body,
-          channelId: isSubuh ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
-          sound: isSubuh ? 'adzan_subuh.mp3' : `adzan_${settings.adzanTrack}.mp3`,
-          smallIcon: 'ic_stat_ramadan',
-          iconColor: '#045946',
-          actionTypeId: ADZAN_ACTION_TYPE_ID,
-          ongoing: false,
-          autoCancel: false,
-          foreground: true,
-          schedule: {
-            at: alarmDate,
-            allowWhileIdle: true,
-          },
-          extra: {prayer, timeStr, locationLabel, adzanTrack: settings.adzanTrack},
-        });
+          notifications.push({
+            id: idCounter++,
+            title,
+            body,
+            channelId: isSubuh ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
+            sound: isSubuh ? 'adzan_subuh.mp3' : `adzan_${settings.adzanTrack}.mp3`,
+            smallIcon: 'ic_stat_ramadan',
+            iconColor: '#045946',
+            actionTypeId: ADZAN_ACTION_TYPE_ID,
+            ongoing: false,
+            autoCancel: false,
+            foreground: true,
+            schedule: {
+              at: alarmDate,
+              allowWhileIdle: true,
+            },
+            extra: {prayer, timeStr, locationLabel, adzanTrack: settings.adzanTrack},
+          });
+        }
+      }
+    }
+
+    if (settings.sahur.enabled) {
+      const sahurMatch = settings.sahur.time.match(/^(\d{2}):(\d{2})$/);
+      const sahurMeta = SAHUR_TRACKS.find((t) => t.id === settings.sahur.track) || SAHUR_TRACKS[0];
+      if (sahurMatch) {
+        let sahurId = 2001;
+        for (const day of upcomingDays) {
+          const alarmDate = new Date(`${day.dateISO}T${sahurMatch[1]}:${sahurMatch[2]}:00`);
+          if (alarmDate.getTime() <= nowMs + 1000) continue;
+          notifications.push({
+            id: sahurId++,
+            title: `Waktunya Sahur! (${settings.sahur.time})`,
+            body: `${sahurMeta.label} · Ayo bangun sahur untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan.`,
+            channelId: 'ruang_ramadan_sahur_v1',
+            sound: `sahur_${settings.sahur.track}.m4a`,
+            smallIcon: 'ic_stat_ramadan',
+            iconColor: '#d97706',
+            actionTypeId: ADZAN_ACTION_TYPE_ID,
+            ongoing: false,
+            autoCancel: false,
+            foreground: true,
+            schedule: {
+              at: alarmDate,
+              allowWhileIdle: true,
+            },
+            extra: {
+              prayer: 'sahur',
+              timeStr: settings.sahur.time,
+              locationLabel,
+              sahurTrack: settings.sahur.track,
+            },
+          });
+        }
       }
     }
 
@@ -665,4 +832,107 @@ export async function dispatchPrayerNotification(
 
   const [, notifShown] = await Promise.all([soundPromise, notifPromise]);
   return Boolean(notifShown || playSound);
+}
+
+/**
+ * Trigger the special Indonesian traditional Sahur wake-up notification + alarm sound.
+ */
+export async function dispatchSahurNotification(
+  sahur: SahurAlarmSettings,
+  locationLabel: string,
+  dedupeKey?: string
+): Promise<boolean> {
+  if (dedupeKey) {
+    try {
+      if (localStorage.getItem(LAST_SAHUR_FIRED_KEY) === dedupeKey) return false;
+      localStorage.setItem(LAST_SAHUR_FIRED_KEY, dedupeKey);
+    } catch {
+      // ignore
+    }
+  }
+
+  const meta = SAHUR_TRACKS.find((t) => t.id === sahur.track) || SAHUR_TRACKS[0];
+  const title = `Waktunya Sahur! (${sahur.time})`;
+  const body = `${meta.label} · Ayo bangun sahur untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan.`;
+
+  if (isNativeAndroidApp()) {
+    try {
+      const bridge = getNativeAdzanBridge();
+      bridge?.setSahurSettings?.(sahur.track, sahur.volume);
+      const notifId = Math.floor((Date.now() % 1000000) + 50000);
+      activeAdzanNotificationIds.push(notifId);
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: notifId,
+            title,
+            body,
+            channelId: 'ruang_ramadan_sahur_v1',
+            sound: `sahur_${sahur.track}.m4a`,
+            smallIcon: 'ic_stat_ramadan',
+            iconColor: '#d97706',
+            actionTypeId: ADZAN_ACTION_TYPE_ID,
+            ongoing: false,
+            autoCancel: false,
+            foreground: true,
+            schedule: {at: new Date(Date.now()), allowWhileIdle: true},
+            extra: {
+              prayer: 'sahur',
+              timeStr: sahur.time,
+              locationLabel,
+              sahurTrack: sahur.track,
+            },
+          },
+        ],
+      });
+      return true;
+    } catch {
+      // fall through
+    }
+  }
+
+  const soundPromise = playSahurAlarm(sahur.track, sahur.volume, true);
+
+  const notifPromise = (async () => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.ready.catch(() => null);
+          if (reg && reg.showNotification) {
+            await reg.showNotification(title, {
+              body,
+              icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+              badge: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+              tag: `ramadan-sahur-${sahur.time}`,
+              renotify: true,
+              requireInteraction: true,
+              data: {isAdzan: true, prayer: 'sahur', prayerTime: sahur.time},
+              actions: [{action: STOP_ADZAN_ACTION_ID, title: 'Hentikan'}],
+            } as NotificationOptions);
+            return true;
+          }
+        }
+        const n = new Notification(title, {
+          body,
+          icon: `${import.meta.env.BASE_URL}pwa-192x192.png`,
+          tag: `ramadan-sahur-${sahur.time}`,
+          requireInteraction: true,
+        });
+        n.onclick = () => {
+          stopAdzanAudio(false);
+          n.close();
+        };
+        n.onclose = () => {
+          stopAdzanAudio(false);
+        };
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  })();
+
+  const [, notifShown] = await Promise.all([soundPromise, notifPromise]);
+  return Boolean(notifShown || true);
 }

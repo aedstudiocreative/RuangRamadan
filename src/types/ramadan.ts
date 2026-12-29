@@ -36,6 +36,15 @@ export interface LocationState {
 
 export type AdzanTrackId = 'makkah' | 'madinah' | 'mishary';
 
+export type SahurTrackId = 'kentongan' | 'panci' | 'toa' | 'bocil' | 'sunda';
+
+export interface SahurAlarmSettings {
+  enabled: boolean;
+  time: string; // HH:MM (manual 24-hour format)
+  track: SahurTrackId;
+  volume: number; // 0.1 to 1
+}
+
 export interface NotificationSettings {
   enabled: boolean;
   leadMinutes: 0 | 5 | 10 | 15;
@@ -44,6 +53,7 @@ export interface NotificationSettings {
   adzanTrack: AdzanTrackId;
   volume: number; // 0 to 1
   prayers: Record<NotifiablePrayerKey, boolean>;
+  sahur: SahurAlarmSettings;
 }
 
 export interface DoaItem {

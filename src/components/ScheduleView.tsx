@@ -1,7 +1,8 @@
 import {useMemo, useState} from 'react';
-import {Check, Loader2, LocateFixed, RefreshCw, Search} from 'lucide-react';
+import {Check, Drum, Loader2, LocateFixed, RefreshCw, Search, Settings2} from 'lucide-react';
 import {CountdownSummary} from '../hooks/useClockAndCountdown';
-import {DailyPrayerTimes, LocationState, PrayerCity} from '../types/ramadan';
+import {DailyPrayerTimes, LocationState, PrayerCity, SahurAlarmSettings} from '../types/ramadan';
+import {SAHUR_TRACKS} from '../data/dailyContent';
 import {MonthlyScheduleResult} from '../services/prayerService';
 
 interface ScheduleViewProps {
@@ -14,6 +15,8 @@ interface ScheduleViewProps {
   error: string;
   gpsLoading: boolean;
   tzLabel: string;
+  sahurAlarm?: SahurAlarmSettings;
+  onOpenSahurSettings?: () => void;
   onDetectGPS: () => void;
   onSelectCity: (city: PrayerCity) => void;
   onRefresh: () => void;
@@ -40,6 +43,8 @@ export function ScheduleView({
   error,
   gpsLoading,
   tzLabel,
+  sahurAlarm,
+  onOpenSahurSettings,
   onDetectGPS,
   onSelectCity,
   onRefresh,
@@ -237,6 +242,43 @@ export function ScheduleView({
             );
           })}
         </div>
+
+        {/* Custom manual Sahur wake-up schedule row */}
+        {sahurAlarm && (
+          <div className="rounded-2xl border border-[var(--gold)]/35 bg-[var(--gold-soft)]/50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl border border-[var(--gold)]/40 bg-[var(--panel-solid)] text-[var(--gold)] grid place-items-center shrink-0">
+                <Drum className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-bold text-[var(--text)]">
+                    Jadwal Khusus Sahur
+                  </span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border border-[var(--gold)]/35 bg-[var(--panel-solid)] text-[var(--gold)]">
+                    {sahurAlarm.enabled ? 'Aktif' : 'Nonaktif'}
+                  </span>
+                </div>
+                <p className="text-[11.5px] font-semibold text-[var(--muted)] truncate mt-0.5">
+                  <span className="font-mono-num text-[var(--text)] font-bold">
+                    {sahurAlarm.time} {tzLabel}
+                  </span>{' '}
+                  · {(SAHUR_TRACKS.find((t) => t.id === sahurAlarm.track) || SAHUR_TRACKS[0]).label}
+                </p>
+              </div>
+            </div>
+            {onOpenSahurSettings && (
+              <button
+                type="button"
+                onClick={onOpenSahurSettings}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--gold)]/45 bg-[var(--panel-solid)] text-[12px] font-bold text-[var(--gold)] hover:bg-[var(--gold-soft)] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Settings2 className="w-3.5 h-3.5" />
+                <span>Atur Sahur</span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Full monthly Imsakiyah table */}

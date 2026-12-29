@@ -9,6 +9,7 @@ import {
   NotifiablePrayerKey,
   NotificationSettings,
   PrayerCity,
+  SahurTrackId,
   ThemeMode,
 } from './types/ramadan';
 import {
@@ -17,6 +18,7 @@ import {
   DEFAULT_MEALS,
   getCalendarInfo,
   getLocalISODate,
+  SAHUR_TRACKS,
 } from './data/dailyContent';
 import {
   detectGPSLocation,
@@ -30,20 +32,26 @@ import {
   saveLocation,
 } from './services/prayerService';
 import {
+  ActiveAlarmKind,
   dispatchPrayerNotification,
+  dispatchSahurNotification,
   getNotificationPermission,
   getNotificationSettings,
   hideNativeSplash,
   isNativeAndroidApp,
   playFullAdzan,
   playReminderChime,
+  playSahurAlarm,
   preloadAdzanAudio,
+  preloadSahurAudio,
   previewNativeAdzan,
+  previewNativeSahur,
   requestNotificationPermission,
   saveNotificationSettings,
   setupAdzanNotificationListeners,
   stopAdzanAudio,
   subscribeAdzanState,
+  subscribeAlarmKind,
   syncNativeAdzanAlarms,
   syncNativeAdzanSettings,
   syncNativeStatusBar,
@@ -120,27 +128,41 @@ export default function App() {
   const [notifPermission, setNotifPermission] = useState<NotificationPermission | 'unsupported'>(
     () => getNotificationPermission()
   );
+  const [notifDialogTab, setNotifDialogTab] = useState<'prayer' | 'sahur'>('prayer');
   const [adzanPlaying, setAdzanPlaying] = useState(false);
+  const [alarmKind, setAlarmKind] = useState<ActiveAlarmKind>(null);
+  const [playingSahurTrack, setPlayingSahurTrack] = useState<SahurTrackId | null>(null);
   const [murotalState, setMurotalState] = useState<MurotalState>(() => getMurotalState());
   const [nativeAlarmCount, setNativeAlarmCount] = useState(0);
   const isNativeAndroid = useMemo(() => isNativeAndroidApp(), []);
   const currentYear = new Date().getFullYear();
 
   useEffect(() => subscribeAdzanState(setAdzanPlaying), []);
+  useEffect(
+    () =>
+      subscribeAlarmKind((kind, track) => {
+        setAlarmKind(kind);
+        setPlayingSahurTrack(track);
+      }),
+    []
+  );
   useEffect(() => subscribeMurotal(setMurotalState), []);
 
   // Register notification "Hentikan" listeners (Android native + Web SW)
   useEffect(() => {
     setupAdzanNotificationListeners(() => {
-      showToast('Suara adzan dihentikan.');
+      showToast('Suara pengingat dihentikan.');
     });
   }, []);
 
-  // Keep native Android Adzan muadzin & volume synced with SharedPreferences
+  // Keep native Android Adzan & Sahur settings synced with SharedPreferences
   useEffect(() => {
     syncNativeAdzanSettings(notifSettings);
     if (notifSettings.enabled && notifSettings.soundEnabled && notifSettings.adzanMode === 'full') {
       preloadAdzanAudio(notifSettings.adzanTrack);
+    }
+    if (notifSettings.sahur.enabled) {
+      preloadSahurAudio(notifSettings.sahur.track);
     }
   }, [notifSettings]);
 
@@ -426,40 +448,61 @@ export default function App() {
     syncNativeAdzanAlarms(scheduleResult.days, notifSettings, location.label).then(setNativeAlarmCount);
   }, [isNativeAndroid, scheduleResult, notifSettings, location.label]);
 
-  // Real-time prayer notification scheduler (Web / foreground)
+  // Real-time prayer & custom Sahur notification scheduler (Web / foreground)
   useEffect(() => {
-    if (!notifSettings.enabled || !todaySchedule || isNativeAndroid) return;
-    const keys: NotifiablePrayerKey[] = ['imsak', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+    if (!todaySchedule || isNativeAndroid) return;
 
-    for (const key of keys) {
-      if (!notifSettings.prayers[key]) continue;
-      const t = todaySchedule[key];
-      const match = t.match(/^(\d{2}):(\d{2})$/);
-      if (!match) continue;
-      const targetSec = Number(match[1]) * 3600 + Number(match[2]) * 60;
-      const triggerSec = targetSec - notifSettings.leadMinutes * 60;
-      const diff = countdown.currentSeconds - triggerSec;
-      if (diff >= 0 && diff < 3) {
-        const dedupeKey = `${todaySchedule.dateISO}-${key}-${notifSettings.leadMinutes}`;
-        dispatchPrayerNotification(
-          key,
-          t,
-          notifSettings.leadMinutes,
-          location.label,
-          notifSettings.soundEnabled,
-          notifSettings.volume,
-          notifSettings.adzanMode,
-          notifSettings.adzanTrack,
-          dedupeKey
-        ).then((sent) => {
-          if (sent) {
-            showToast(
-              notifSettings.leadMinutes === 0
-                ? `Waktu ${key} telah tiba (${t})`
-                : `${notifSettings.leadMinutes} menit menuju ${key} (${t})`
-            );
-          }
-        });
+    if (notifSettings.enabled) {
+      const keys: NotifiablePrayerKey[] = ['imsak', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+
+      for (const key of keys) {
+        if (!notifSettings.prayers[key]) continue;
+        const t = todaySchedule[key];
+        const match = t.match(/^(\d{2}):(\d{2})$/);
+        if (!match) continue;
+        const targetSec = Number(match[1]) * 3600 + Number(match[2]) * 60;
+        const triggerSec = targetSec - notifSettings.leadMinutes * 60;
+        const diff = countdown.currentSeconds - triggerSec;
+        if (diff >= 0 && diff < 3) {
+          const dedupeKey = `${todaySchedule.dateISO}-${key}-${notifSettings.leadMinutes}`;
+          dispatchPrayerNotification(
+            key,
+            t,
+            notifSettings.leadMinutes,
+            location.label,
+            notifSettings.soundEnabled,
+            notifSettings.volume,
+            notifSettings.adzanMode,
+            notifSettings.adzanTrack,
+            dedupeKey
+          ).then((sent) => {
+            if (sent) {
+              showToast(
+                notifSettings.leadMinutes === 0
+                  ? `Waktu ${key} telah tiba (${t})`
+                  : `${notifSettings.leadMinutes} menit menuju ${key} (${t})`
+              );
+            }
+          });
+        }
+      }
+    }
+
+    if (notifSettings.sahur.enabled) {
+      const match = notifSettings.sahur.time.match(/^(\d{2}):(\d{2})$/);
+      if (match) {
+        const triggerSec = Number(match[1]) * 3600 + Number(match[2]) * 60;
+        const diff = countdown.currentSeconds - triggerSec;
+        if (diff >= 0 && diff < 3) {
+          const dedupeKey = `${todaySchedule.dateISO}-sahur-${notifSettings.sahur.time}`;
+          dispatchSahurNotification(notifSettings.sahur, location.label, dedupeKey).then((sent) => {
+            if (sent) {
+              const meta =
+                SAHUR_TRACKS.find((s) => s.id === notifSettings.sahur.track) || SAHUR_TRACKS[0];
+              showToast(`Waktunya Sahur! (${notifSettings.sahur.time}) · ${meta.shortLabel}`);
+            }
+          });
+        }
       }
     }
   }, [countdown.currentSeconds, notifSettings, todaySchedule, location.label, isNativeAndroid, showToast]);
@@ -537,8 +580,31 @@ export default function App() {
   };
 
   const handleStopSound = () => {
+    const wasSahur = alarmKind === 'sahur';
     stopAdzanAudio(true);
-    showToast('Suara adzan dihentikan.');
+    showToast(wasSahur ? 'Suara alarm sahur dihentikan.' : 'Suara adzan dihentikan.');
+  };
+
+  const handleTestSahurSound = (trackId?: SahurTrackId) => {
+    const chosenId = trackId || notifSettings.sahur.track;
+    const meta = SAHUR_TRACKS.find((t) => t.id === chosenId) || SAHUR_TRACKS[0];
+    const handledByNative = previewNativeSahur(chosenId, notifSettings.sahur.volume);
+    if (!handledByNative) {
+      playSahurAlarm(chosenId, notifSettings.sahur.volume, true);
+    }
+    showToast(`Memutar "${meta.shortLabel}" (ketuk Hentikan untuk mematikan).`);
+  };
+
+  const handleTestSahurNotification = async () => {
+    const meta =
+      SAHUR_TRACKS.find((t) => t.id === notifSettings.sahur.track) || SAHUR_TRACKS[0];
+    let perm = notifPermission;
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+      setNotifPermission(perm);
+    }
+    await dispatchSahurNotification(notifSettings.sahur, location.label);
+    showToast(`Tes notifikasi sahur (${meta.shortLabel}) dikirim.`);
   };
 
   const handleTestNotification = async () => {
@@ -690,6 +756,11 @@ export default function App() {
                 error={scheduleError}
                 gpsLoading={gpsLoading}
                 tzLabel={calendarInfo.tzLabel}
+                sahurAlarm={notifSettings.sahur}
+                onOpenSahurSettings={() => {
+                  setNotifDialogTab('sahur');
+                  setNotifDialogOpen(true);
+                }}
                 onDetectGPS={handleDetectGPS}
                 onSelectCity={handleSelectCity}
                 onRefresh={() => refreshSchedule(location)}
@@ -754,23 +825,36 @@ export default function App() {
         onClose={() => setMenuOpen(false)}
         notifEnabled={notifSettings.enabled}
         activeNotifCount={Object.values(notifSettings.prayers).filter(Boolean).length}
-        onOpenNotifSettings={() => setNotifDialogOpen(true)}
+        sahurEnabled={notifSettings.sahur.enabled}
+        sahurTime={notifSettings.sahur.time}
+        onOpenNotifSettings={() => {
+          setNotifDialogTab('prayer');
+          setNotifDialogOpen(true);
+        }}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenInfoPage={(page) => setInfoPage(page)}
       />
       <NotificationSettingsDialog
+        key={`${notifDialogOpen ? 'open' : 'closed'}-${notifDialogTab}`}
         open={notifDialogOpen}
+        initialTab={notifDialogTab}
         onClose={() => setNotifDialogOpen(false)}
         notifSettings={notifSettings}
         notifPermission={notifPermission}
         adzanPlaying={adzanPlaying}
+        alarmKind={alarmKind}
+        playingSahurTrack={playingSahurTrack}
         nativeAlarmCount={nativeAlarmCount}
         isNativeAndroid={isNativeAndroid}
+        todayImsak={todaySchedule?.imsak}
+        tzLabel={calendarInfo.tzLabel}
         onUpdateNotifSettings={handleUpdateNotifSettings}
         onRequestNotifPermission={handleRequestNotifPermission}
         onTestSound={handleTestSound}
         onStopSound={handleStopSound}
         onTestNotification={handleTestNotification}
+        onTestSahurSound={handleTestSahurSound}
+        onTestSahurNotification={handleTestSahurNotification}
       />
       <InfoPageDialog page={infoPage} onClose={() => setInfoPage(null)} />
       <AboutDialog
@@ -822,7 +906,11 @@ export default function App() {
         >
           <span className="inline-flex items-center gap-2 text-[13px] font-bold text-[var(--text)] whitespace-nowrap">
             <Volume2 className="w-4 h-4 text-rose-600 dark:text-rose-400 animate-pulse shrink-0" />
-            <span>Adzan sedang berkumandang</span>
+            <span>
+              {alarmKind === 'sahur'
+                ? 'Alarm sahur sedang berbunyi'
+                : 'Adzan sedang berkumandang'}
+            </span>
           </span>
           <button
             type="button"
