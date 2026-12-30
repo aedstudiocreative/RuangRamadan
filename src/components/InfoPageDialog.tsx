@@ -26,7 +26,7 @@ const PAGE_CONTENT: Record<
       },
       {
         heading: '2. Adzan Multi-Muadzin & Jadwal Khusus Sahur',
-        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pada tab Adzan & Sholat, pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut. Pada tab Jadwal Sahur, atur jam bangun sahur secara manual dan pilih 1 dari 5 suara teriakan bangun sahur khas tradisional Indonesia yang realistis (Ronda Kentongan, Emak-Emak Panci, Toa Masjid, Bocil Keliling, atau Bapak Ronda) dalam format ringkas .m4a yang hemat ruang. Di web/PWA suara otomatis disimpan ke cache saat pertama diputar, sedangkan di APK Android seluruh rekaman tersimpan offline dan tetap berbunyi hingga Anda menekan Hentikan atau menggeser notifikasi.',
+        body: 'Buka menu tiga garis di pojok kanan atas lalu pilih Pengaturan Notifikasi. Pada tab Adzan & Sholat, pilih mode Suara Adzan Penuh (Makkah, Madinah, Alafasy, atau Subuh) atau Nada Lembut, serta pilih 1 dari 3 suara khusus waktu Imsak (Sirine Imsak Masjid, Bedug & Kentongan, atau Pengingat Lembut). Pada tab Jadwal Sahur, atur jam bangun sahur secara manual dan pilih 1 dari 5 suara teriakan bangun sahur khas tradisional Indonesia (Ronda Kentongan, Emak-Emak Panci, Toa Masjid, Bocil Keliling, atau Bapak Ronda). Semua audio memakai format ringkas .m4a yang hemat ruang: otomatis di-cache saat pertama diputar di web/PWA, dan tertanam offline di APK Android hingga Anda menekan Hentikan atau menggeser notifikasi.',
       },
       {
         heading: '3. Al-Qur’an, Hadits Sahih, Kitab Kuning & Do’a',

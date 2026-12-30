@@ -131,12 +131,43 @@ export const SAHUR_TRACKS: {
   },
 ];
 
+export const IMSAK_TRACKS: {
+  id: 'sirine' | 'bedug' | 'lembut';
+  label: string;
+  shortLabel: string;
+  desc: string;
+  file: string;
+}[] = [
+  {
+    id: 'sirine',
+    label: 'Sirine Imsak & Pengumuman Masjid',
+    shortLabel: 'Sirine Imsak',
+    desc: 'Sirine khas Ramadan & suara bergema toa masjid penanda waktu imsak',
+    file: 'audio/imsak_sirine.m4a',
+  },
+  {
+    id: 'bedug',
+    label: 'Bedug & Kentongan Imsak',
+    shortLabel: 'Bedug Imsak',
+    desc: 'Tabuhan bedug, kentongan, & seruan lantang selesaikan santap sahur',
+    file: 'audio/imsak_bedug.m4a',
+  },
+  {
+    id: 'lembut',
+    label: 'Pengingat Lembut & Niat Puasa',
+    shortLabel: 'Imsak Lembut',
+    desc: 'Nada lonceng masjid lembut dengan sapaan tenang & pengingat niat puasa',
+    file: 'audio/imsak_lembut.m4a',
+  },
+];
+
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   enabled: false,
   leadMinutes: 0,
   soundEnabled: true,
   adzanMode: 'full',
   adzanTrack: 'makkah',
+  imsakTrack: 'sirine',
   volume: 0.85,
   prayers: {
     imsak: true,

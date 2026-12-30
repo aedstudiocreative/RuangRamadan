@@ -577,10 +577,19 @@ fs.writeFileSync(
   'utf8'
 );
 
-// 2b. Copy compact Indonesian traditional Sahur wake-up M4A (AAC) files into Android res/raw
+// 2b. Copy compact Indonesian traditional Sahur & Imsak M4A (AAC) files into Android res/raw
 const sahurAudioSrcDir = path.join(root, 'public', 'audio');
-const sahurBaseNames = ['sahur_kentongan', 'sahur_panci', 'sahur_toa', 'sahur_bocil', 'sahur_sunda'];
-for (const base of sahurBaseNames) {
+const bundledAudioBaseNames = [
+  'sahur_kentongan',
+  'sahur_panci',
+  'sahur_toa',
+  'sahur_bocil',
+  'sahur_sunda',
+  'imsak_sirine',
+  'imsak_bedug',
+  'imsak_lembut',
+];
+for (const base of bundledAudioBaseNames) {
   const staleMp3 = path.join(rawDir, `${base}.mp3`);
   if (fs.existsSync(staleMp3)) {
     fs.rmSync(staleMp3, {force: true});
@@ -591,12 +600,12 @@ for (const base of sahurBaseNames) {
   }
 }
 
-// 3. Create keep.xml so Android resource shrinker never strips adzan/sahur audio, icons, or notif layouts
+// 3. Create keep.xml so Android resource shrinker never strips adzan/sahur/imsak audio, icons, or notif layouts
 fs.writeFileSync(
   path.join(rawDir, 'keep.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adzan,@raw/adzan_makkah,@raw/adzan_madinah,@raw/adzan_mishary,@raw/adzan_subuh,@raw/sahur_kentongan,@raw/sahur_panci,@raw/sahur_toa,@raw/sahur_bocil,@raw/sahur_sunda,@drawable/ic_stat_ramadan,@drawable/splash,@drawable/ic_splash_logo,@drawable/ic_notif_prev,@drawable/ic_notif_next,@drawable/ic_notif_play,@drawable/ic_notif_pause,@drawable/ic_notif_stop,@drawable/bg_notif_ctrl,@drawable/bg_notif_ctrl_primary,@drawable/bg_notif_stop,@layout/notification_murotal_collapsed,@layout/notification_murotal_expanded" />
+    tools:keep="@raw/adzan,@raw/adzan_makkah,@raw/adzan_madinah,@raw/adzan_mishary,@raw/adzan_subuh,@raw/sahur_kentongan,@raw/sahur_panci,@raw/sahur_toa,@raw/sahur_bocil,@raw/sahur_sunda,@raw/imsak_sirine,@raw/imsak_bedug,@raw/imsak_lembut,@drawable/ic_stat_ramadan,@drawable/splash,@drawable/ic_splash_logo,@drawable/ic_notif_prev,@drawable/ic_notif_next,@drawable/ic_notif_play,@drawable/ic_notif_pause,@drawable/ic_notif_stop,@drawable/bg_notif_ctrl,@drawable/bg_notif_ctrl_primary,@drawable/bg_notif_stop,@layout/notification_murotal_collapsed,@layout/notification_murotal_expanded" />
 `,
   'utf8'
 );
@@ -691,12 +700,15 @@ public class AdzanPlaybackService extends Service {
     public static final String CHANNEL_ADZAN = "ruang_ramadan_adzan_v2";
     public static final String CHANNEL_SUBUH = "ruang_ramadan_adzan_subuh_v2";
     public static final String CHANNEL_SAHUR = "ruang_ramadan_sahur_v1";
+    public static final String CHANNEL_IMSAK = "ruang_ramadan_imsak_v1";
     public static final int DEFAULT_NOTIF_ID = 77001;
     private static final String PREFS_NAME = "ruang_ramadan_prefs";
     private static final String KEY_ADZAN_TRACK = "adzan_track";
     private static final String KEY_ADZAN_VOLUME = "adzan_volume";
     private static final String KEY_SAHUR_TRACK = "sahur_track";
     private static final String KEY_SAHUR_VOLUME = "sahur_volume";
+    private static final String KEY_IMSAK_TRACK = "imsak_track";
+    private static final String KEY_IMSAK_VOLUME = "imsak_volume";
 
     private MediaPlayer mediaPlayer;
     private PowerManager.WakeLock wakeLock;
@@ -727,6 +739,16 @@ public class AdzanPlaybackService extends Service {
         return saved != null && !saved.trim().isEmpty() ? saved.trim().toLowerCase() : "kentongan";
     }
 
+    private String resolveImsakTrackId(Intent intent) {
+        String fromIntent = intent != null ? intent.getStringExtra("imsakTrack") : null;
+        if (fromIntent != null && !fromIntent.trim().isEmpty()) {
+            return fromIntent.trim().toLowerCase();
+        }
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String saved = prefs.getString(KEY_IMSAK_TRACK, "sirine");
+        return saved != null && !saved.trim().isEmpty() ? saved.trim().toLowerCase() : "sirine";
+    }
+
     private String resolveTrackLabel(String trackId, boolean isSubuh) {
         if (isSubuh) return "Adzan Subuh";
         if ("madinah".equals(trackId)) return "Masjid Nabawi (Madinah)";
@@ -742,13 +764,19 @@ public class AdzanPlaybackService extends Service {
         return "Ronda Kentongan & Bedug Kampung";
     }
 
-    private float resolveVolume(Intent intent, boolean isSahur) {
+    private String resolveImsakLabel(String imsakTrack) {
+        if ("bedug".equals(imsakTrack)) return "Bedug & Kentongan Imsak";
+        if ("lembut".equals(imsakTrack)) return "Pengingat Lembut & Niat Puasa";
+        return "Sirine Imsak & Pengumuman Masjid";
+    }
+
+    private float resolveVolume(Intent intent, boolean isSahur, boolean isImsak) {
         if (intent != null && intent.hasExtra("volume")) {
             float v = intent.getFloatExtra("volume", -1f);
             if (v > 0f) return Math.max(0.1f, Math.min(1.0f, v));
         }
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String key = isSahur ? KEY_SAHUR_VOLUME : KEY_ADZAN_VOLUME;
+        String key = isSahur ? KEY_SAHUR_VOLUME : (isImsak ? KEY_IMSAK_VOLUME : KEY_ADZAN_VOLUME);
         float defVal = isSahur ? 0.9f : 0.85f;
         return Math.max(0.1f, Math.min(1.0f, prefs.getFloat(key, defVal)));
     }
@@ -773,26 +801,33 @@ public class AdzanPlaybackService extends Service {
         currentNotifId = notifId;
 
         boolean isSahur = intent != null && intent.getBooleanExtra("isSahur", false);
-        boolean isSubuh = !isSahur && intent != null && intent.getBooleanExtra("isSubuh", false);
-        String trackId = isSahur ? resolveSahurTrackId(intent) : resolveTrackId(intent);
-        float volume = resolveVolume(intent, isSahur);
-        String label = isSahur ? resolveSahurLabel(trackId) : resolveTrackLabel(trackId, isSubuh);
+        boolean isImsak = !isSahur && intent != null && intent.getBooleanExtra("isImsak", false);
+        boolean isSubuh = !isSahur && !isImsak && intent != null && intent.getBooleanExtra("isSubuh", false);
+        String trackId = isSahur
+            ? resolveSahurTrackId(intent)
+            : (isImsak ? resolveImsakTrackId(intent) : resolveTrackId(intent));
+        float volume = resolveVolume(intent, isSahur, isImsak);
+        String label = isSahur
+            ? resolveSahurLabel(trackId)
+            : (isImsak ? resolveImsakLabel(trackId) : resolveTrackLabel(trackId, isSubuh));
 
         String title = intent != null ? intent.getStringExtra("title") : null;
         if (title == null || title.trim().isEmpty()) {
-            title = isSahur ? "Waktunya Sahur!" : "Waktu Sholat Telah Tiba";
+            title = isSahur ? "Waktunya Sahur!" : (isImsak ? "Waktu Imsak Telah Tiba" : "Waktu Sholat Telah Tiba");
         }
         String body = intent != null ? intent.getStringExtra("body") : null;
         if (body == null || body.trim().isEmpty()) {
             body = isSahur
                 ? label + ". Ayo bangun sahur! Ketuk Hentikan atau geser notifikasi untuk mematikan alarm."
-                : "Muadzin: " + label + ". Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.";
+                : isImsak
+                    ? label + ". Segera selesaikan sahur. Ketuk Hentikan atau geser notifikasi untuk mematikan pengingat."
+                    : "Muadzin: " + label + ". Ketuk Hentikan atau geser notifikasi untuk mematikan suara adzan.";
         } else if (!body.contains(label)) {
             body = body + " (" + label + ")";
         }
 
         ensureSilentChannels();
-        String channelId = isSahur ? CHANNEL_SAHUR : (isSubuh ? CHANNEL_SUBUH : CHANNEL_ADZAN);
+        String channelId = isSahur ? CHANNEL_SAHUR : (isImsak ? CHANNEL_IMSAK : (isSubuh ? CHANNEL_SUBUH : CHANNEL_ADZAN));
         Notification notification = buildNotification(notifId, title, body, channelId);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -801,7 +836,7 @@ public class AdzanPlaybackService extends Service {
             startForeground(notifId, notification);
         }
 
-        startLoopingAlarm(trackId, isSubuh, isSahur, volume);
+        startLoopingAlarm(trackId, isSubuh, isSahur, isImsak, volume);
         return START_NOT_STICKY;
     }
 
@@ -845,6 +880,20 @@ public class AdzanPlaybackService extends Service {
                     NotificationManager.IMPORTANCE_HIGH
                 );
                 ch.setDescription("Notifikasi jadwal khusus Sahur dengan suara tradisional Indonesia");
+                ch.setSound(null, null);
+                ch.enableVibration(true);
+                ch.setBypassDnd(true);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(ch);
+            }
+
+            if (nm.getNotificationChannel(CHANNEL_IMSAK) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_IMSAK,
+                    "Pengingat Waktu Imsak",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.setDescription("Notifikasi khusus waktu Imsak dengan suara sirine, bedug, atau sapaan lembut");
                 ch.setSound(null, null);
                 ch.enableVibration(true);
                 ch.setBypassDnd(true);
@@ -902,7 +951,7 @@ public class AdzanPlaybackService extends Service {
         return builder.build();
     }
 
-    private void startLoopingAlarm(String trackId, boolean isSubuh, boolean isSahur, float volume) {
+    private void startLoopingAlarm(String trackId, boolean isSubuh, boolean isSahur, boolean isImsak, float volume) {
         releasePlayer();
         acquireWakeLock();
 
@@ -919,6 +968,14 @@ public class AdzanPlaybackService extends Service {
             } else {
                 rawName = "sahur_kentongan";
             }
+        } else if (isImsak) {
+            if ("bedug".equals(trackId)) {
+                rawName = "imsak_bedug";
+            } else if ("lembut".equals(trackId)) {
+                rawName = "imsak_lembut";
+            } else {
+                rawName = "imsak_sirine";
+            }
         } else if (isSubuh) {
             rawName = "adzan_subuh";
         } else if ("madinah".equals(trackId)) {
@@ -930,7 +987,7 @@ public class AdzanPlaybackService extends Service {
         }
 
         int resId = getResources().getIdentifier(rawName, "raw", getPackageName());
-        if (resId == 0 && !isSubuh && !isSahur) {
+        if (resId == 0 && !isSubuh && !isSahur && !isImsak) {
             resId = getResources().getIdentifier("adzan", "raw", getPackageName());
         }
         if (resId == 0) {
@@ -1617,6 +1674,8 @@ public class MainActivity extends BridgeActivity {
     private static final String KEY_ADZAN_VOLUME = "adzan_volume";
     private static final String KEY_SAHUR_TRACK = "sahur_track";
     private static final String KEY_SAHUR_VOLUME = "sahur_volume";
+    private static final String KEY_IMSAK_TRACK = "imsak_track";
+    private static final String KEY_IMSAK_VOLUME = "imsak_volume";
     private static WeakReference<WebView> activeWebViewRef = new WeakReference<>(null);
     private int lastTopDp = 0;
     private int lastBottomDp = 0;
@@ -1785,6 +1844,39 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void setImsakSettings(String trackId, float volume) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            String cleanTrack = (trackId != null && !trackId.trim().isEmpty())
+                ? trackId.trim().toLowerCase()
+                : "sirine";
+            float cleanVol = Math.max(0.1f, Math.min(1.0f, volume));
+            prefs.edit()
+                .putString(KEY_IMSAK_TRACK, cleanTrack)
+                .putFloat(KEY_IMSAK_VOLUME, cleanVol)
+                .apply();
+        }
+
+        @JavascriptInterface
+        public void previewImsak(String trackId, float volume) {
+            String cleanTrack = (trackId != null && !trackId.trim().isEmpty())
+                ? trackId.trim().toLowerCase()
+                : "sirine";
+            float cleanVol = Math.max(0.1f, Math.min(1.0f, volume));
+            Intent svc = new Intent(MainActivity.this, AdzanPlaybackService.class);
+            svc.setAction(AdzanPlaybackService.ACTION_START);
+            svc.putExtra("notifId", AdzanPlaybackService.DEFAULT_NOTIF_ID);
+            svc.putExtra("title", "Uji Pengingat Imsak");
+            svc.putExtra("isImsak", true);
+            svc.putExtra("imsakTrack", cleanTrack);
+            svc.putExtra("volume", cleanVol);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svc);
+            } else {
+                startService(svc);
+            }
+        }
+
+        @JavascriptInterface
         public void previewAdzan(String trackId, float volume, boolean isSubuh) {
             String cleanTrack = (trackId != null && !trackId.trim().isEmpty())
                 ? trackId.trim().toLowerCase()
@@ -1907,6 +1999,18 @@ public class MainActivity extends BridgeActivity {
             sahurChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             sahurChannel.setBypassDnd(true);
             manager.createNotificationChannel(sahurChannel);
+
+            NotificationChannel imsakChannel = new NotificationChannel(
+                AdzanPlaybackService.CHANNEL_IMSAK,
+                "Pengingat Waktu Imsak",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            imsakChannel.setDescription("Notifikasi khusus waktu Imsak dengan suara sirine, bedug, atau sapaan lembut (MediaPlayer)");
+            imsakChannel.setSound(null, null);
+            imsakChannel.enableVibration(true);
+            imsakChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            imsakChannel.setBypassDnd(true);
+            manager.createNotificationChannel(imsakChannel);
         }
     }
 }
@@ -2011,13 +2115,15 @@ if (fs.existsSync(timedPubPath)) {
       kt = kt.replace(
         anchor,
         `val chId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notification.channelId ?: "" else ""
-        if (chId.startsWith("ruang_ramadan_adzan") || chId.startsWith("ruang_ramadan_sahur")) {
+        if (chId.startsWith("ruang_ramadan_adzan") || chId.startsWith("ruang_ramadan_sahur") || chId.startsWith("ruang_ramadan_imsak")) {
             val isSahur = chId.startsWith("ruang_ramadan_sahur")
-            val adzanTitle = notificationJson?.getString("title") ?: notification.extras?.getString(Notification.EXTRA_TITLE) ?: if (isSahur) "Waktunya Sahur!" else "Waktu Sholat Telah Tiba"
+            val isImsak = !isSahur && chId.startsWith("ruang_ramadan_imsak")
+            val adzanTitle = notificationJson?.getString("title") ?: notification.extras?.getString(Notification.EXTRA_TITLE) ?: if (isSahur) "Waktunya Sahur!" else if (isImsak) "Waktu Imsak Telah Tiba" else "Waktu Sholat Telah Tiba"
             val adzanBody = notificationJson?.getString("body") ?: notification.extras?.getString(Notification.EXTRA_TEXT) ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara."
             val adzanTrack = try { notificationJson?.getJSObject("extra")?.getString("adzanTrack") ?: "" } catch (_: Exception) { "" }
             val sahurTrack = try { notificationJson?.getJSObject("extra")?.getString("sahurTrack") ?: "" } catch (_: Exception) { "" }
-            val isSubuh = !isSahur && chId.contains("subuh")
+            val imsakTrack = try { notificationJson?.getJSObject("extra")?.getString("imsakTrack") ?: "" } catch (_: Exception) { "" }
+            val isSubuh = !isSahur && !isImsak && chId.contains("subuh")
             val svcIntent = Intent()
             svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
             svcIntent.action = "${pkg}.ACTION_START_ADZAN"
@@ -2026,8 +2132,10 @@ if (fs.existsSync(timedPubPath)) {
             svcIntent.putExtra("body", adzanBody)
             svcIntent.putExtra("isSubuh", isSubuh)
             svcIntent.putExtra("isSahur", isSahur)
+            svcIntent.putExtra("isImsak", isImsak)
             if (adzanTrack.isNotEmpty()) svcIntent.putExtra("adzanTrack", adzanTrack)
             if (sahurTrack.isNotEmpty()) svcIntent.putExtra("sahurTrack", sahurTrack)
+            if (imsakTrack.isNotEmpty()) svcIntent.putExtra("imsakTrack", imsakTrack)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(svcIntent)
             } else {
@@ -2038,7 +2146,7 @@ if (fs.existsSync(timedPubPath)) {
         }`
       );
       fs.writeFileSync(timedPubPath, kt, 'utf8');
-      console.log('TimedNotificationPublisher.kt dipatch: alarm background langsung menjalankan AdzanPlaybackService (adzan & sahur).');
+      console.log('TimedNotificationPublisher.kt dipatch: alarm background langsung menjalankan AdzanPlaybackService (adzan, sahur & imsak).');
     }
   }
 }
@@ -2051,20 +2159,24 @@ if (fs.existsSync(capNotifManagerPath)) {
     if (kt.includes(anchor)) {
       kt = kt.replace(
         anchor,
-        `if (channelId.startsWith("ruang_ramadan_adzan") || channelId.startsWith("ruang_ramadan_sahur")) {
+        `if (channelId.startsWith("ruang_ramadan_adzan") || channelId.startsWith("ruang_ramadan_sahur") || channelId.startsWith("ruang_ramadan_imsak")) {
                 val isSahur = channelId.startsWith("ruang_ramadan_sahur")
+                val isImsak = !isSahur && channelId.startsWith("ruang_ramadan_imsak")
                 val adzanTrack = try { (localNotification.extra as? JSONObject)?.optString("adzanTrack", "") ?: "" } catch (_: Exception) { "" }
                 val sahurTrack = try { (localNotification.extra as? JSONObject)?.optString("sahurTrack", "") ?: "" } catch (_: Exception) { "" }
+                val imsakTrack = try { (localNotification.extra as? JSONObject)?.optString("imsakTrack", "") ?: "" } catch (_: Exception) { "" }
                 val svcIntent = Intent()
                 svcIntent.setClassName(context.packageName, "${pkg}.AdzanPlaybackService")
                 svcIntent.action = "${pkg}.ACTION_START_ADZAN"
                 svcIntent.putExtra("notifId", localNotification.id ?: 77001)
-                svcIntent.putExtra("title", localNotification.title ?: if (isSahur) "Waktunya Sahur!" else "Waktu Sholat Telah Tiba")
+                svcIntent.putExtra("title", localNotification.title ?: if (isSahur) "Waktunya Sahur!" else if (isImsak) "Waktu Imsak Telah Tiba" else "Waktu Sholat Telah Tiba")
                 svcIntent.putExtra("body", localNotification.body ?: "Ketuk Hentikan atau geser notifikasi untuk mematikan suara.")
-                svcIntent.putExtra("isSubuh", !isSahur && channelId.contains("subuh"))
+                svcIntent.putExtra("isSubuh", !isSahur && !isImsak && channelId.contains("subuh"))
                 svcIntent.putExtra("isSahur", isSahur)
+                svcIntent.putExtra("isImsak", isImsak)
                 if (adzanTrack.isNotEmpty()) svcIntent.putExtra("adzanTrack", adzanTrack)
                 if (sahurTrack.isNotEmpty()) svcIntent.putExtra("sahurTrack", sahurTrack)
+                if (imsakTrack.isNotEmpty()) svcIntent.putExtra("imsakTrack", imsakTrack)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     context.startForegroundService(svcIntent)
                 } else {
@@ -2075,7 +2187,7 @@ if (fs.existsSync(capNotifManagerPath)) {
             }`
       );
       fs.writeFileSync(capNotifManagerPath, kt, 'utf8');
-      console.log('LocalNotificationManager.kt dipatch: notifikasi langsung menjalankan AdzanPlaybackService (adzan & sahur).');
+      console.log('LocalNotificationManager.kt dipatch: notifikasi langsung menjalankan AdzanPlaybackService (adzan, sahur & imsak).');
     }
   }
 }

@@ -5,6 +5,7 @@ import {StatusBar, Style} from '@capacitor/status-bar';
 import {
   AdzanTrackId,
   DailyPrayerTimes,
+  ImsakTrackId,
   NotifiablePrayerKey,
   NotificationSettings,
   SahurAlarmSettings,
@@ -14,11 +15,12 @@ import {
 import {
   ADZAN_TRACKS,
   DEFAULT_NOTIFICATION_SETTINGS,
+  IMSAK_TRACKS,
   PRAYER_LABELS,
   SAHUR_TRACKS,
 } from '../data/dailyContent';
 
-export type ActiveAlarmKind = 'adzan' | 'sahur' | null;
+export type ActiveAlarmKind = 'adzan' | 'sahur' | 'imsak' | null;
 
 const NOTIF_SETTINGS_KEY = 'ruang-ramadan-notif-settings-v1';
 const LAST_FIRED_KEY = 'ruang-ramadan-notif-last-fired';
@@ -29,9 +31,12 @@ export const STOP_ADZAN_ACTION_ID = 'stop-adzan';
 let activeAdzanAudio: HTMLAudioElement | null = null;
 let activeAlarmKind: ActiveAlarmKind = null;
 let activeSahurTrackPreview: SahurTrackId | null = null;
+let activeImsakTrackPreview: ImsakTrackId | null = null;
 let activeAdzanNotificationIds: number[] = [];
 let adzanListeners: Set<(playing: boolean) => void> = new Set();
-let alarmKindListeners: Set<(kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null) => void> = new Set();
+let alarmKindListeners: Set<
+  (kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null, imsakTrack: ImsakTrackId | null) => void
+> = new Set();
 let preloadedAudioMap = new Map<string, HTMLAudioElement>();
 let listenersInitialized = false;
 
@@ -51,7 +56,7 @@ export function subscribeAdzanState(fn: (playing: boolean) => void): () => void 
 }
 
 export function subscribeAlarmKind(
-  fn: (kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null) => void
+  fn: (kind: ActiveAlarmKind, sahurTrack: SahurTrackId | null, imsakTrack: ImsakTrackId | null) => void
 ): () => void {
   alarmKindListeners.add(fn);
   return () => {
@@ -59,11 +64,17 @@ export function subscribeAlarmKind(
   };
 }
 
-function emitAdzanState(playing: boolean, kind: ActiveAlarmKind = null, sahurTrack: SahurTrackId | null = null) {
+function emitAdzanState(
+  playing: boolean,
+  kind: ActiveAlarmKind = null,
+  sahurTrack: SahurTrackId | null = null,
+  imsakTrack: ImsakTrackId | null = null
+) {
   activeAlarmKind = playing ? kind || 'adzan' : null;
   activeSahurTrackPreview = playing && activeAlarmKind === 'sahur' ? sahurTrack : null;
+  activeImsakTrackPreview = playing && activeAlarmKind === 'imsak' ? imsakTrack : null;
   adzanListeners.forEach((fn) => fn(playing));
-  alarmKindListeners.forEach((fn) => fn(activeAlarmKind, activeSahurTrackPreview));
+  alarmKindListeners.forEach((fn) => fn(activeAlarmKind, activeSahurTrackPreview, activeImsakTrackPreview));
 }
 
 function getAdzanAudioUrl(trackId: AdzanTrackId, prayerKey: NotifiablePrayerKey): string {
@@ -73,6 +84,11 @@ function getAdzanAudioUrl(trackId: AdzanTrackId, prayerKey: NotifiablePrayerKey)
 
 export function getSahurAudioUrl(trackId: SahurTrackId): string {
   const track = SAHUR_TRACKS.find((t) => t.id === trackId) || SAHUR_TRACKS[0];
+  return `${import.meta.env.BASE_URL}${track.file}`;
+}
+
+export function getImsakAudioUrl(trackId: ImsakTrackId): string {
+  const track = IMSAK_TRACKS.find((t) => t.id === trackId) || IMSAK_TRACKS[0];
   return `${import.meta.env.BASE_URL}${track.file}`;
 }
 
@@ -105,6 +121,24 @@ export function preloadAdzanAudio(trackId: AdzanTrackId = 'makkah') {
 export function preloadSahurAudio(trackId: SahurTrackId = 'kentongan') {
   if (typeof window === 'undefined' || isNativeAndroidApp()) return;
   const url = getSahurAudioUrl(trackId);
+  if (preloadedAudioMap.has(url)) return;
+  try {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = url;
+    audio.load();
+    preloadedAudioMap.set(url, audio);
+  } catch {
+    // ignore preload failures
+  }
+}
+
+/**
+ * Preload selected compact Indonesian Imsak reminder audio (.m4a).
+ */
+export function preloadImsakAudio(trackId: ImsakTrackId = 'sirine') {
+  if (typeof window === 'undefined' || isNativeAndroidApp()) return;
+  const url = getImsakAudioUrl(trackId);
   if (preloadedAudioMap.has(url)) return;
   try {
     const audio = new Audio();
@@ -245,10 +279,14 @@ export function getNotificationSettings(): NotificationSettings {
       const validVol = typeof sahurRaw.volume === 'number' && Number.isFinite(sahurRaw.volume)
         ? Math.max(0.1, Math.min(1, sahurRaw.volume))
         : DEFAULT_NOTIFICATION_SETTINGS.sahur.volume;
+      const validImsakTrack = IMSAK_TRACKS.some((t) => t.id === parsed.imsakTrack)
+        ? (parsed.imsakTrack as ImsakTrackId)
+        : DEFAULT_NOTIFICATION_SETTINGS.imsakTrack;
 
       return {
         ...DEFAULT_NOTIFICATION_SETTINGS,
         ...parsed,
+        imsakTrack: validImsakTrack,
         prayers: {
           ...DEFAULT_NOTIFICATION_SETTINGS.prayers,
           ...(parsed.prayers || {}),
@@ -347,8 +385,10 @@ export async function hideNativeSplash() {
 interface NativeAdzanBridge {
   setAdzanSettings?: (trackId: string, mode: string, volume: number) => void;
   setSahurSettings?: (trackId: string, volume: number) => void;
+  setImsakSettings?: (trackId: string, volume: number) => void;
   previewAdzan?: (trackId: string, volume: number, isSubuh: boolean) => void;
   previewSahur?: (trackId: string, volume: number) => void;
+  previewImsak?: (trackId: string, volume: number) => void;
   stopAdzan?: () => void;
 }
 
@@ -369,6 +409,10 @@ export function syncNativeAdzanSettings(settings: NotificationSettings) {
     bridge?.setSahurSettings?.(
       settings.sahur.track,
       settings.sahur.volume
+    );
+    bridge?.setImsakSettings?.(
+      settings.imsakTrack,
+      settings.volume
     );
   } catch {
     // ignore if bridge unavailable
@@ -403,6 +447,64 @@ export function previewNativeSahur(trackId: SahurTrackId, volume: number): boole
     emitAdzanState(true, 'sahur', trackId);
     return true;
   } catch {
+    return false;
+  }
+}
+
+export function previewNativeImsak(trackId: ImsakTrackId, volume: number): boolean {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    const bridge = getNativeAdzanBridge();
+    if (!bridge?.previewImsak) return false;
+    bridge.setImsakSettings?.(trackId, volume);
+    bridge.previewImsak(trackId, volume);
+    emitAdzanState(true, 'imsak', null, trackId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Play selected compact Indonesian Imsak reminder audio cleanly.
+ */
+export async function playImsakAlarm(
+  trackId: ImsakTrackId = 'sirine',
+  volume = 0.85,
+  loopUntilStopped = true
+): Promise<boolean> {
+  stopAdzanAudio(false);
+  const src = getImsakAudioUrl(trackId);
+  try {
+    const cached = preloadedAudioMap.get(src);
+    const audio = cached || new Audio(src);
+    if (!cached) {
+      audio.preload = 'auto';
+      preloadedAudioMap.set(src, audio);
+    } else {
+      audio.currentTime = 0;
+    }
+    audio.volume = Math.max(0.1, Math.min(1, volume));
+    audio.loop = loopUntilStopped;
+    audio.onended = () => {
+      if (!audio.loop) {
+        activeAdzanAudio = null;
+        emitAdzanState(false);
+      }
+    };
+    audio.onerror = () => {
+      activeAdzanAudio = null;
+      emitAdzanState(false);
+      playReminderChime(volume);
+    };
+    activeAdzanAudio = audio;
+    emitAdzanState(true, 'imsak', null, trackId);
+    await audio.play();
+    return true;
+  } catch {
+    activeAdzanAudio = null;
+    emitAdzanState(false);
+    playReminderChime(volume);
     return false;
   }
 }
@@ -638,6 +740,8 @@ export async function syncNativeAdzanAlarms(
           if (alarmDate.getTime() <= nowMs + 1000) continue;
 
           const isSubuh = prayer === 'subuh';
+          const isImsak = prayer === 'imsak';
+          const imsakMeta = IMSAK_TRACKS.find((t) => t.id === settings.imsakTrack) || IMSAK_TRACKS[0];
           const label = PRAYER_LABELS[prayer];
           const isNow = settings.leadMinutes === 0;
           const title = isNow
@@ -646,18 +750,26 @@ export async function syncNativeAdzanAlarms(
           const body =
             prayer === 'maghrib'
               ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`
-              : prayer === 'imsak'
-                ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur.`
+              : isImsak
+                ? `${imsakMeta.shortLabel} · Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan sahur. Ketuk Hentikan atau geser notifikasi untuk mematikan.`
                 : `Waktunya menunaikan salat ${label} untuk wilayah ${locationLabel}. Ketuk Hentikan atau geser notifikasi untuk mematikan adzan.`;
 
           notifications.push({
             id: idCounter++,
             title,
             body,
-            channelId: isSubuh ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
-            sound: isSubuh ? 'adzan_subuh.mp3' : `adzan_${settings.adzanTrack}.mp3`,
+            channelId: isImsak
+              ? 'ruang_ramadan_imsak_v1'
+              : isSubuh
+                ? 'ruang_ramadan_adzan_subuh_v2'
+                : 'ruang_ramadan_adzan_v2',
+            sound: isImsak
+              ? `imsak_${settings.imsakTrack}.m4a`
+              : isSubuh
+                ? 'adzan_subuh.mp3'
+                : `adzan_${settings.adzanTrack}.mp3`,
             smallIcon: 'ic_stat_ramadan',
-            iconColor: '#045946',
+            iconColor: isImsak ? '#d97706' : '#045946',
             actionTypeId: ADZAN_ACTION_TYPE_ID,
             ongoing: false,
             autoCancel: false,
@@ -666,7 +778,13 @@ export async function syncNativeAdzanAlarms(
               at: alarmDate,
               allowWhileIdle: true,
             },
-            extra: {prayer, timeStr, locationLabel, adzanTrack: settings.adzanTrack},
+            extra: {
+              prayer,
+              timeStr,
+              locationLabel,
+              adzanTrack: settings.adzanTrack,
+              imsakTrack: settings.imsakTrack,
+            },
           });
         }
       }
@@ -725,7 +843,8 @@ export async function dispatchPrayerNotification(
   volume: number,
   adzanMode: 'full' | 'chime' = 'full',
   adzanTrack: AdzanTrackId = 'makkah',
-  dedupeKey?: string
+  dedupeKey?: string,
+  imsakTrack: ImsakTrackId = 'sirine'
 ): Promise<boolean> {
   if (dedupeKey) {
     try {
@@ -736,6 +855,8 @@ export async function dispatchPrayerNotification(
     }
   }
 
+  const isImsak = prayer === 'imsak';
+  const imsakMeta = IMSAK_TRACKS.find((t) => t.id === imsakTrack) || IMSAK_TRACKS[0];
   const label = PRAYER_LABELS[prayer];
   const isNow = leadMinutes === 0;
   const title = isNow
@@ -746,15 +867,17 @@ export async function dispatchPrayerNotification(
       ? isNow
         ? `Selamat berbuka puasa untuk wilayah ${locationLabel}. Tekan Hentikan atau geser notifikasi untuk menghentikan adzan.`
         : `Persiapkan berbuka puasa untuk wilayah ${locationLabel}.`
-      : prayer === 'imsak'
+      : isImsak
         ? isNow
-          ? `Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan santap sahur.`
-          : `Pengingat waktu imsak untuk wilayah ${locationLabel}.`
+          ? `${imsakMeta.shortLabel} · Waktu imsak untuk wilayah ${locationLabel}. Segera selesaikan santap sahur. Tekan Hentikan atau geser notifikasi untuk mematikan.`
+          : `${imsakMeta.shortLabel} · Pengingat waktu imsak untuk wilayah ${locationLabel}.`
         : `Pengingat salat ${label} untuk wilayah ${locationLabel}. Tekan Hentikan atau geser notifikasi untuk menghentikan adzan.`;
 
   if (isNativeAndroidApp()) {
     try {
-      getNativeAdzanBridge()?.setAdzanSettings?.(adzanTrack, adzanMode, volume);
+      const bridge = getNativeAdzanBridge();
+      bridge?.setAdzanSettings?.(adzanTrack, adzanMode, volume);
+      bridge?.setImsakSettings?.(imsakTrack, volume);
       const notifId = Math.floor(Date.now() % 1000000);
       activeAdzanNotificationIds.push(notifId);
       // Launch native MediaPlayer AdzanPlaybackService + notification instantaneously
@@ -764,16 +887,24 @@ export async function dispatchPrayerNotification(
             id: notifId,
             title,
             body,
-            channelId: prayer === 'subuh' ? 'ruang_ramadan_adzan_subuh_v2' : 'ruang_ramadan_adzan_v2',
-            sound: prayer === 'subuh' ? 'adzan_subuh.mp3' : `adzan_${adzanTrack}.mp3`,
+            channelId: isImsak
+              ? 'ruang_ramadan_imsak_v1'
+              : prayer === 'subuh'
+                ? 'ruang_ramadan_adzan_subuh_v2'
+                : 'ruang_ramadan_adzan_v2',
+            sound: isImsak
+              ? `imsak_${imsakTrack}.m4a`
+              : prayer === 'subuh'
+                ? 'adzan_subuh.mp3'
+                : `adzan_${adzanTrack}.mp3`,
             smallIcon: 'ic_stat_ramadan',
-            iconColor: '#045946',
+            iconColor: isImsak ? '#d97706' : '#045946',
             actionTypeId: ADZAN_ACTION_TYPE_ID,
             ongoing: false,
             autoCancel: false,
             foreground: true,
             schedule: {at: new Date(Date.now()), allowWhileIdle: true},
-            extra: {prayer, timeStr: prayerTime, locationLabel, adzanTrack},
+            extra: {prayer, timeStr: prayerTime, locationLabel, adzanTrack, imsakTrack},
           },
         ],
       });
@@ -785,9 +916,11 @@ export async function dispatchPrayerNotification(
 
   // Trigger audio and notification simultaneously (zero sequential delay!)
   const soundPromise = playSound
-    ? adzanMode === 'full'
-      ? playFullAdzan(adzanTrack, volume, prayer, true)
-      : Promise.resolve().then(() => playReminderChime(volume))
+    ? isImsak
+      ? playImsakAlarm(imsakTrack, volume, true)
+      : adzanMode === 'full'
+        ? playFullAdzan(adzanTrack, volume, prayer, true)
+        : Promise.resolve().then(() => playReminderChime(volume))
     : Promise.resolve();
 
   const notifPromise = (async () => {

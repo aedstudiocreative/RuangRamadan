@@ -11,11 +11,12 @@ import {
 } from 'lucide-react';
 import {
   AdzanTrackId,
+  ImsakTrackId,
   NotifiablePrayerKey,
   NotificationSettings,
   SahurTrackId,
 } from '../types/ramadan';
-import {ADZAN_TRACKS, PRAYER_LABELS, SAHUR_TRACKS} from '../data/dailyContent';
+import {ADZAN_TRACKS, IMSAK_TRACKS, PRAYER_LABELS, SAHUR_TRACKS} from '../data/dailyContent';
 import {ActiveAlarmKind} from '../services/notificationService';
 
 const NOTIFIABLE_KEYS: NotifiablePrayerKey[] = [
@@ -40,6 +41,7 @@ interface NotificationSettingsDialogProps {
   adzanPlaying: boolean;
   alarmKind: ActiveAlarmKind;
   playingSahurTrack: SahurTrackId | null;
+  playingImsakTrack: ImsakTrackId | null;
   nativeAlarmCount: number;
   isNativeAndroid: boolean;
   todayImsak?: string;
@@ -49,6 +51,8 @@ interface NotificationSettingsDialogProps {
   onTestSound: () => void;
   onStopSound: () => void;
   onTestNotification: () => void;
+  onTestImsakSound: (trackId?: ImsakTrackId) => void;
+  onTestImsakNotification: () => void;
   onTestSahurSound: (trackId?: SahurTrackId) => void;
   onTestSahurNotification: () => void;
 }
@@ -74,6 +78,7 @@ export function NotificationSettingsDialog({
   adzanPlaying,
   alarmKind,
   playingSahurTrack,
+  playingImsakTrack,
   nativeAlarmCount,
   isNativeAndroid,
   todayImsak,
@@ -83,6 +88,8 @@ export function NotificationSettingsDialog({
   onTestSound,
   onStopSound,
   onTestNotification,
+  onTestImsakSound,
+  onTestImsakNotification,
   onTestSahurSound,
   onTestSahurNotification,
 }: NotificationSettingsDialogProps) {
@@ -415,9 +422,90 @@ export function NotificationSettingsDialog({
 
                 <p className="text-[11px] font-semibold text-[var(--muted)] leading-relaxed">
                   {isNativeAndroid
-                    ? 'Rekaman adzan penuh tertanam offline di dalam APK dan diputar lewat jalur alarm prioritas tinggi hingga Anda menekan Hentikan atau menggeser notifikasi.'
-                    : 'Saat waktu Subuh tiba otomatis menggunakan bacaan adzan Subuh khusus.'}
+                    ? 'Rekaman adzan penuh tertanam offline di dalam APK dan diputar lewat jalur alarm prioritas tinggi hingga Anda menekan Hentikan atau menggeser notifikasi. Khusus Imsak memakai suara pengingat Imsak tersendiri.'
+                    : 'Saat waktu Subuh tiba otomatis memakai adzan Subuh khusus, dan saat waktu Imsak memakai suara pengingat Imsak tersendiri.'}
                 </p>
+              </div>
+
+              {/* Suara khusus Imsak */}
+              <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[12.5px] font-bold text-[var(--text)]">
+                    Suara khusus waktu Imsak
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onTestImsakNotification}
+                    className="text-[11px] font-bold text-[var(--mint)] hover:underline"
+                  >
+                    Tes notif Imsak
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {IMSAK_TRACKS.map((track) => {
+                    const selected = notifSettings.imsakTrack === track.id;
+                    const isThisPlaying =
+                      adzanPlaying && alarmKind === 'imsak' && playingImsakTrack === track.id;
+                    return (
+                      <div
+                        key={track.id}
+                        className={`rounded-2xl border p-2.5 flex items-center gap-2.5 transition-colors ${
+                          selected
+                            ? 'bg-[var(--active-bg)] border-[var(--line-strong)]'
+                            : 'bg-[var(--panel)] border-[var(--line)] hover:border-[var(--line-strong)]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateNotifSettings({...notifSettings, imsakTrack: track.id})
+                          }
+                          className="flex-1 min-w-0 flex items-start gap-2.5 text-left"
+                        >
+                          <span
+                            className={`w-4.5 h-4.5 mt-0.5 rounded-full border grid place-items-center shrink-0 ${
+                              selected
+                                ? 'bg-[var(--mint)] border-[var(--mint)] text-white dark:text-[#071718]'
+                                : 'border-[var(--line-strong)]'
+                            }`}
+                          >
+                            {selected && <Check className="w-3 h-3" strokeWidth={3} />}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-[12.5px] font-bold text-[var(--text)] leading-snug">
+                              {track.label}
+                            </span>
+                            <span className="block text-[11px] font-semibold text-[var(--muted)] leading-snug mt-0.5">
+                              {track.desc}
+                            </span>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            isThisPlaying ? onStopSound() : onTestImsakSound(track.id)
+                          }
+                          aria-label={
+                            isThisPlaying ? `Hentikan ${track.label}` : `Dengarkan ${track.label}`
+                          }
+                          className={`w-9 h-9 rounded-xl border grid place-items-center shrink-0 transition-colors ${
+                            isThisPlaying
+                              ? 'border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : 'border-[var(--line-strong)] bg-[var(--panel-solid)] text-[var(--mint)] hover:bg-[var(--active-bg)]'
+                          }`}
+                        >
+                          {isThisPlaying ? (
+                            <Square className="w-3.5 h-3.5 fill-current" />
+                          ) : (
+                            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Waktu sholat yang diaktifkan */}

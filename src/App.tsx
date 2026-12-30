@@ -3,6 +3,7 @@ import {App as CapApp} from '@capacitor/app';
 import {Square, Volume2, WifiOff} from 'lucide-react';
 import {
   HabitItem,
+  ImsakTrackId,
   LocationState,
   MealPlans,
   NavTab,
@@ -18,6 +19,7 @@ import {
   DEFAULT_MEALS,
   getCalendarInfo,
   getLocalISODate,
+  IMSAK_TRACKS,
   SAHUR_TRACKS,
 } from './data/dailyContent';
 import {
@@ -40,11 +42,14 @@ import {
   hideNativeSplash,
   isNativeAndroidApp,
   playFullAdzan,
+  playImsakAlarm,
   playReminderChime,
   playSahurAlarm,
   preloadAdzanAudio,
+  preloadImsakAudio,
   preloadSahurAudio,
   previewNativeAdzan,
+  previewNativeImsak,
   previewNativeSahur,
   requestNotificationPermission,
   saveNotificationSettings,
@@ -132,6 +137,7 @@ export default function App() {
   const [adzanPlaying, setAdzanPlaying] = useState(false);
   const [alarmKind, setAlarmKind] = useState<ActiveAlarmKind>(null);
   const [playingSahurTrack, setPlayingSahurTrack] = useState<SahurTrackId | null>(null);
+  const [playingImsakTrack, setPlayingImsakTrack] = useState<ImsakTrackId | null>(null);
   const [murotalState, setMurotalState] = useState<MurotalState>(() => getMurotalState());
   const [nativeAlarmCount, setNativeAlarmCount] = useState(0);
   const isNativeAndroid = useMemo(() => isNativeAndroidApp(), []);
@@ -140,9 +146,10 @@ export default function App() {
   useEffect(() => subscribeAdzanState(setAdzanPlaying), []);
   useEffect(
     () =>
-      subscribeAlarmKind((kind, track) => {
+      subscribeAlarmKind((kind, sahurTrack, imsakTrack) => {
         setAlarmKind(kind);
-        setPlayingSahurTrack(track);
+        setPlayingSahurTrack(sahurTrack);
+        setPlayingImsakTrack(imsakTrack);
       }),
     []
   );
@@ -155,11 +162,14 @@ export default function App() {
     });
   }, []);
 
-  // Keep native Android Adzan & Sahur settings synced with SharedPreferences
+  // Keep native Android Adzan, Imsak & Sahur settings synced with SharedPreferences
   useEffect(() => {
     syncNativeAdzanSettings(notifSettings);
     if (notifSettings.enabled && notifSettings.soundEnabled && notifSettings.adzanMode === 'full') {
       preloadAdzanAudio(notifSettings.adzanTrack);
+    }
+    if (notifSettings.enabled && notifSettings.soundEnabled && notifSettings.prayers.imsak) {
+      preloadImsakAudio(notifSettings.imsakTrack);
     }
     if (notifSettings.sahur.enabled) {
       preloadSahurAudio(notifSettings.sahur.track);
@@ -474,7 +484,8 @@ export default function App() {
             notifSettings.volume,
             notifSettings.adzanMode,
             notifSettings.adzanTrack,
-            dedupeKey
+            dedupeKey,
+            notifSettings.imsakTrack
           ).then((sent) => {
             if (sent) {
               showToast(
@@ -580,9 +591,48 @@ export default function App() {
   };
 
   const handleStopSound = () => {
-    const wasSahur = alarmKind === 'sahur';
+    const prevKind = alarmKind;
     stopAdzanAudio(true);
-    showToast(wasSahur ? 'Suara alarm sahur dihentikan.' : 'Suara adzan dihentikan.');
+    showToast(
+      prevKind === 'sahur'
+        ? 'Suara alarm sahur dihentikan.'
+        : prevKind === 'imsak'
+          ? 'Suara pengingat imsak dihentikan.'
+          : 'Suara adzan dihentikan.'
+    );
+  };
+
+  const handleTestImsakSound = (trackId?: ImsakTrackId) => {
+    const chosenId = trackId || notifSettings.imsakTrack;
+    const meta = IMSAK_TRACKS.find((t) => t.id === chosenId) || IMSAK_TRACKS[0];
+    const handledByNative = previewNativeImsak(chosenId, notifSettings.volume);
+    if (!handledByNative) {
+      playImsakAlarm(chosenId, notifSettings.volume, true);
+    }
+    showToast(`Memutar "${meta.shortLabel}" (ketuk Hentikan untuk mematikan).`);
+  };
+
+  const handleTestImsakNotification = async () => {
+    const meta =
+      IMSAK_TRACKS.find((t) => t.id === notifSettings.imsakTrack) || IMSAK_TRACKS[0];
+    let perm = notifPermission;
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+      setNotifPermission(perm);
+    }
+    await dispatchPrayerNotification(
+      'imsak',
+      todaySchedule?.imsak || '04:20',
+      0,
+      location.label,
+      true,
+      notifSettings.volume,
+      notifSettings.adzanMode,
+      notifSettings.adzanTrack,
+      undefined,
+      notifSettings.imsakTrack
+    );
+    showToast(`Tes notifikasi imsak (${meta.shortLabel}) dikirim.`);
   };
 
   const handleTestSahurSound = (trackId?: SahurTrackId) => {
@@ -844,6 +894,7 @@ export default function App() {
         adzanPlaying={adzanPlaying}
         alarmKind={alarmKind}
         playingSahurTrack={playingSahurTrack}
+        playingImsakTrack={playingImsakTrack}
         nativeAlarmCount={nativeAlarmCount}
         isNativeAndroid={isNativeAndroid}
         todayImsak={todaySchedule?.imsak}
@@ -853,6 +904,8 @@ export default function App() {
         onTestSound={handleTestSound}
         onStopSound={handleStopSound}
         onTestNotification={handleTestNotification}
+        onTestImsakSound={handleTestImsakSound}
+        onTestImsakNotification={handleTestImsakNotification}
         onTestSahurSound={handleTestSahurSound}
         onTestSahurNotification={handleTestSahurNotification}
       />
@@ -909,7 +962,9 @@ export default function App() {
             <span>
               {alarmKind === 'sahur'
                 ? 'Alarm sahur sedang berbunyi'
-                : 'Adzan sedang berkumandang'}
+                : alarmKind === 'imsak'
+                  ? 'Pengingat imsak sedang berbunyi'
+                  : 'Adzan sedang berkumandang'}
             </span>
           </span>
           <button

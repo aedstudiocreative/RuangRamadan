@@ -36,6 +36,8 @@ export interface LocationState {
 
 export type AdzanTrackId = 'makkah' | 'madinah' | 'mishary';
 
+export type ImsakTrackId = 'sirine' | 'bedug' | 'lembut';
+
 export type SahurTrackId = 'kentongan' | 'panci' | 'toa' | 'bocil' | 'sunda';
 
 export interface SahurAlarmSettings {
@@ -51,6 +53,7 @@ export interface NotificationSettings {
   soundEnabled: boolean;
   adzanMode: 'full' | 'chime';
   adzanTrack: AdzanTrackId;
+  imsakTrack: ImsakTrackId;
   volume: number; // 0 to 1
   prayers: Record<NotifiablePrayerKey, boolean>;
   sahur: SahurAlarmSettings;
