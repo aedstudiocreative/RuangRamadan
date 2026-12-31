@@ -37,8 +37,8 @@ const PAGE_CONTENT: Record<
         body: 'Buka tab Murotal lalu pilih Murotal 30 Juz atau Ruqyah Syar’iyyah (224 ayat shahih dalam 5 kategori). Pilih qari favorit dari 8 qari dunia dan aktifkan putar otomatis atau ulangi ayat. Audio tetap berputar saat berpindah tab maupun ketika layar terkunci, dilengkapi bilah mini di aplikasi dan pemutar mini di panel notifikasi (Sebelumnya, Jeda/Putar, Berikutnya, dan tombol Hentikan di bawahnya).',
       },
       {
-        heading: '5. Refresh, Kiblat, Widget & Update APK',
-        body: 'Tarik halaman dari atas ke bawah (Pull-to-Refresh) kapan saja untuk memuat ulang data dan terjemahan. Gunakan tombol Kiblat untuk arah serta jarak menuju Ka’bah, tab Widget untuk mode mengambang/PWA, dan ikon Bulan/Matahari untuk tema Siang/Malam. Pembaruan APK bersertifikat sama dapat dipasang langsung menimpa versi lama tanpa menghapus data tersimpan.',
+        heading: '5. Refresh, Kiblat, Widget & Auto Cek Update',
+        body: 'Tarik halaman dari atas ke bawah (Pull-to-Refresh) kapan saja untuk memuat ulang data dan memeriksa pembaruan. Aplikasi otomatis mengecek hasil build terakhir di GitHub (atau lewat Menu → Cek Update) dan menyediakan tautan unduhan APK terbaru tanpa login. Gunakan tombol Kiblat untuk arah serta jarak menuju Ka’bah, tab Widget untuk mode mengambang/PWA, dan ikon Bulan/Matahari untuk tema Siang/Malam. Pembaruan APK bersertifikat sama dapat dipasang langsung menimpa versi lama tanpa menghapus data tersimpan.',
       },
     ],
   },

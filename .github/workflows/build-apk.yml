@@ -357,6 +357,114 @@ jobs:
           path: Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-release-signed.apk
           retention-days: 30
 
+      - name: Generate update-info.json manifest for in-app auto update
+        env:
+          SIGNING_MODE: ${{ steps.signing_check.outputs.mode }}
+          HAS_RELEASE: ${{ steps.signing_check.outputs.enabled }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          DEBUG_APK="Ruang-Ramadan-v${APP_VERSION_NAME}-debug.apk"
+          RELEASE_APK="Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk"
+          PRIMARY_APK="$DEBUG_APK"
+          CHANNEL="debug"
+          if [ "$HAS_RELEASE" = "true" ] && [ -f "$RELEASE_APK" ]; then
+            PRIMARY_APK="$RELEASE_APK"
+            CHANNEL="release"
+          fi
+
+          APK_SIZE=$(stat -c%s "$PRIMARY_APK")
+          APK_SHA256=$(sha256sum "$PRIMARY_APK" | awk '{print $1}')
+          BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          COMMIT_MSG=$(git log -1 --pretty=%s 2>/dev/null || echo "Pembaruan terbaru Ruang Ramadan")
+          export PRIMARY_APK CHANNEL APK_SIZE APK_SHA256 BUILT_AT COMMIT_MSG DEBUG_APK RELEASE_APK HAS_RELEASE
+
+          node -e '
+            const fs = require("fs");
+            const repo = process.env.GH_REPO;
+            const verName = process.env.APP_VERSION_NAME;
+            const verCode = Number(process.env.APP_VERSION_CODE || 0);
+            const runNumber = Number(process.env.RUN_NUMBER || 0);
+            const channel = process.env.CHANNEL;
+            const signingMode = process.env.SIGNING_MODE;
+            const primaryApk = process.env.PRIMARY_APK;
+            const debugApk = process.env.DEBUG_APK;
+            const baseDl = `https://github.com/${repo}/releases/download/latest`;
+            const manifest = {
+              appId: "com.aedstudiocreative.ruangramadan",
+              versionName: verName,
+              versionCode: verCode,
+              runNumber,
+              channel,
+              signingMode,
+              builtAt: process.env.BUILT_AT,
+              commitSha: (process.env.COMMIT_SHA || "").slice(0, 7),
+              commitMessage: process.env.COMMIT_MSG || "",
+              apkFileName: primaryApk,
+              apkSizeBytes: Number(process.env.APK_SIZE || 0),
+              sha256: process.env.APK_SHA256 || "",
+              downloadUrl: `${baseDl}/${encodeURIComponent(primaryApk)}`,
+              debugDownloadUrl: `${baseDl}/${encodeURIComponent(debugApk)}`,
+              releaseUrl: `https://github.com/${repo}/releases/tag/latest`,
+              runUrl: process.env.RUN_URL || "",
+              notes: "Build terbaru Ruang Ramadan dengan suara Sahur & Imsak ringkas (.m4a), adzan multi-muadzin offline, pemutar Murotal/Ruqyah latar belakang, serta auto cek update.",
+            };
+            fs.writeFileSync("update-info.json", JSON.stringify(manifest, null, 2) + "\n");
+          '
+          cat update-info.json
+
+      - name: Upload update-info.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ruang-Ramadan-update-info
+          path: update-info.json
+          retention-days: 30
+
+      - name: Publish rolling latest build release (public auto-update endpoint)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SIGNING_MODE: ${{ steps.signing_check.outputs.mode }}
+          HAS_RELEASE: ${{ steps.signing_check.outputs.enabled }}
+        run: |
+          TAG="latest"
+          TITLE="Ruang Ramadan v${APP_VERSION_NAME} (Build #${APP_VERSION_CODE})"
+          NOTES=$(cat <<EOF
+          ## Ruang Ramadan v${APP_VERSION_NAME} — Build Terbaru (\`${APP_VERSION_CODE}\`)
+          Diperbarui otomatis dari hasil build terakhir **GitHub Actions #${GITHUB_RUN_NUMBER}** (\`${GITHUB_SHA:0:7}\`).
+
+          ### Unduh Langsung
+          - Pilih file APK di bagian **Assets** di bawah (tidak perlu login GitHub).
+          - Mode signing: \`${SIGNING_MODE}\` — jika menggunakan sertifikat permanen yang sama (\`SIGNING_KEYSTORE_BASE64\`), update dapat dipasang langsung menimpa versi lama tanpa uninstall.
+          EOF
+          )
+
+          # Ensure rolling tag "latest" always points to the newest commit built
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+
+          ASSETS=("update-info.json" "Ruang-Ramadan-v${APP_VERSION_NAME}-debug.apk")
+          if [ "$HAS_RELEASE" = "true" ] && [ -f "Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk" ]; then
+            ASSETS+=("Ruang-Ramadan-v${APP_VERSION_NAME}-release-signed.apk")
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Remove old APK assets so stale builds never accumulate on the latest release
+            OLD_ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+            for asset in $OLD_ASSETS; do
+              if [[ "$asset" == *.apk ]]; then
+                gh release delete-asset "$TAG" "$asset" --yes >/dev/null 2>&1 || true
+              fi
+            done
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --title "$TITLE" --notes "$NOTES" --latest
+          fi
+
       - name: Publish Release on tag push
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -367,6 +475,8 @@ jobs:
             ## Ruang Ramadan v${{ steps.ver.outputs.version_name }} (APK build \`${{ steps.ver.outputs.version_code }}\`)
 
             ### Pembaruan Utama
+            - **Auto Cek Update Build Terbaru**: Aplikasi otomatis memeriksa manifest build terakhir (`update-info.json`) serta rilis GitHub terbaru, menampilkan rincian versi/build, dan mengarahkan langsung ke unduhan APK terbaru tanpa login.
+            - **Jadwal Khusus Sahur & Suara Khusus Imsak**: 5 pilihan suara teriakan bangun sahur tradisional Indonesia & 3 pilihan suara khusus Imsak (*Sirine Imsak Masjid, Bedug & Kentongan, Pengingat Lembut*) berformat ringkas `.m4a` (hemat ruang, di-cache saat dibutuhkan di web/PWA dan tertanam offline di APK).
             - **Adzan Offline Multi-Muadzin**: Semua pilihan suara adzan (*Masjidil Haram/Makkah, Masjid Nabawi/Madinah, Mishary Rashid Alafasy,* dan *Subuh*) tertanam offline di dalam APK dan disinkronkan langsung ke pengaturan native Android serta uji putar instan.
             - **Pemutar Latar Belakang Murotal & Ruqyah**: Murotal 30 Juz dan 224 ayat Ruqyah Syar’iyyah (8 qari dunia / 1.792 rekaman) tetap berputar di latar belakang lintas tab maupun saat layar terkunci, dilengkapi bilah mini mengambang di aplikasi dan **pemutar mini di panel notifikasi** (*Sebelumnya, Jeda/Putar, Berikutnya,* dan tombol *Hentikan* di bawahnya).
             - **Terjemahan Kitab Kuning Lebih Stabil & KBBI**: Pembaruan mesin terjemahan native (`CapacitorHttp` POST tanpa batas panjang URL) dengan fallback multi-penyedia (`clients5`, `translate.googleapis.com`, `MyMemory`), antrean prioritas halaman aktif, perapian istilah Islami serta ejaan sesuai KBBI VI & EYD V, dan penataan catatan kaki yang bersih.
@@ -380,6 +490,7 @@ jobs:
             - Jika APK yang sedang terpasang sebelumnya berasal dari sertifikat sementara yang berbeda, cukup **hapus sekali** saat beralih ke APK bersertifikat permanen — setelah itu semua pembaruan berikutnya langsung menimpa versi lama.
           fail_on_unmatched_files: false
           files: |
+            update-info.json
             Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-debug.apk
             Ruang-Ramadan-v${{ steps.ver.outputs.version_name }}-release-signed.apk
         env:

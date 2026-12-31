@@ -1,12 +1,27 @@
-import {Heart} from 'lucide-react';
+import {Download, Heart, RefreshCw} from 'lucide-react';
+import {
+  formatBuildDate,
+  openExternalUpdateUrl,
+  UpdateCheckResult,
+} from '../services/updateService';
 
 interface AboutDialogProps {
   open: boolean;
   onClose: () => void;
   onOpenDedication: () => void;
+  updateResult?: UpdateCheckResult | null;
+  checkingUpdate?: boolean;
+  onCheckUpdate?: () => void;
 }
 
-export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps) {
+export function AboutDialog({
+  open,
+  onClose,
+  onOpenDedication,
+  updateResult,
+  checkingUpdate = false,
+  onCheckUpdate,
+}: AboutDialogProps) {
   if (!open) return null;
 
   const year = new Date().getFullYear();
@@ -52,6 +67,52 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
               <span className="text-[var(--gold)] text-[18px] leading-none" aria-hidden="true">✦</span>
             </h2>
           </div>
+
+          {onCheckUpdate && (
+            <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-bold text-[var(--text)]">
+                    Auto Cek Update Build Terbaru
+                  </p>
+                  <p className="text-[11px] font-semibold text-[var(--muted)] mt-0.5 truncate">
+                    {updateResult?.latest
+                      ? `Build terakhir: v${updateResult.latest.versionName}${
+                          updateResult.latest.versionCode > 0
+                            ? ` (#${updateResult.latest.versionCode})`
+                            : ''
+                        }${
+                          updateResult.latest.builtAt
+                            ? ` · ${formatBuildDate(updateResult.latest.builtAt)}`
+                            : ''
+                        }`
+                      : updateResult?.error
+                        ? updateResult.error
+                        : 'Tekan untuk memeriksa hasil build APK terakhir.'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onCheckUpdate}
+                  disabled={checkingUpdate}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line-strong)] bg-[var(--panel-solid)] text-[11.5px] font-bold text-[var(--mint)] hover:bg-[var(--active-bg)] disabled:opacity-60 shrink-0 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                  <span>{checkingUpdate ? 'Cek...' : 'Cek'}</span>
+                </button>
+              </div>
+              {updateResult?.hasUpdate && updateResult.latest && (
+                <button
+                  type="button"
+                  onClick={() => openExternalUpdateUrl(updateResult.latest!.downloadUrl)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[var(--mint)] text-white dark:text-[#071718] text-[12px] font-bold hover:opacity-90 transition-opacity"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh Build Terbaru</span>
+                </button>
+              )}
+            </div>
+          )}
 
           <div className="space-y-3.5 text-[13px] text-[var(--muted)] leading-relaxed">
             <p>
@@ -106,6 +167,7 @@ export function AboutDialog({open, onClose, onOpenDedication}: AboutDialogProps)
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg-elevated)] p-4 space-y-2">
             <h3 className="text-[13px] font-bold text-[var(--text)]">Pembaruan Terbaru (v2.0.0)</h3>
             <ul className="space-y-1.5 text-[12.5px] text-[var(--muted)] leading-relaxed list-disc pl-4">
+              <li>Fitur <strong>Auto Cek Update</strong> langsung ke hasil build terakhir GitHub (manifest publik <code>update-info.json</code>, rilis terbaru, &amp; unduhan APK tanpa login) serta pembaruan otomatis PWA.</li>
               <li>Jadwal khusus <strong>Sahur</strong> (jam manual, preset cepat, 5 suara teriakan tradisional Indonesia) &amp; 3 suara khusus waktu <strong>Imsak</strong> (Sirine Imsak Masjid, Bedug &amp; Kentongan, Pengingat Lembut) dalam format ringkas <code>.m4a</code> yang dimuat saat dibutuhkan di web/PWA dan tertanam offline di APK.</li>
               <li>Perbaikan suara adzan APK agar selalu mengikuti muadzin pilihan (4 rekaman offline + uji putar langsung).</li>
               <li>Pemutar Murotal 30 Juz &amp; Ruqyah latar belakang dengan bilah mini aplikasi dan panel notifikasi (Sebelumnya, Jeda/Putar, Berikutnya, dan Hentikan).</li>

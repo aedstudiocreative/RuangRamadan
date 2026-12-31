@@ -70,6 +70,14 @@ import {useClockAndCountdown} from './hooks/useClockAndCountdown';
 import {usePWAInstall} from './hooks/usePWAInstall';
 import {useOnlineStatus} from './hooks/useOnlineStatus';
 import {resetTranslationCooldowns} from './services/libraryApi';
+import {
+  APP_VERSION_NAME,
+  checkForLatestUpdate,
+  dismissBuildUpdate,
+  isBuildDismissed,
+  triggerPwaServiceWorkerUpdate,
+  UpdateCheckResult,
+} from './services/updateService';
 import {PullToRefresh} from './components/PullToRefresh';
 import {Atmosphere} from './components/Atmosphere';
 import {Sidebar} from './components/Sidebar';
@@ -90,6 +98,7 @@ import {InfoPageDialog} from './components/InfoPageDialog';
 import {NotificationSettingsDialog} from './components/NotificationSettingsDialog';
 import {DedicationDialog} from './components/DedicationDialog';
 import {ExitConfirmDialog} from './components/ExitConfirmDialog';
+import {UpdateAvailableDialog} from './components/UpdateAvailableDialog';
 
 const THEME_KEY = 'ruang-ramadan-theme-v2';
 const HABITS_KEY = 'ruang-ramadan-habits-v1';
@@ -119,6 +128,10 @@ export default function App() {
   const [miniWidgetOpen, setMiniWidgetOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [pwaUpdateReady, setPwaUpdateReady] = useState(false);
 
   const [location, setLocation] = useState<LocationState>(() => getSavedLocation());
   const [cities, setCities] = useState<PrayerCity[]>([]);
@@ -188,6 +201,7 @@ export default function App() {
     iosGuideOpen,
     exitConfirmOpen,
     miniWidgetOpen,
+    updateDialogOpen,
   });
   useEffect(() => {
     navStateRef.current = {
@@ -201,8 +215,9 @@ export default function App() {
       iosGuideOpen,
       exitConfirmOpen,
       miniWidgetOpen,
+      updateDialogOpen,
     };
-  }, [activeTab, qiblaOpen, menuOpen, notifDialogOpen, infoPage, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen]);
+  }, [activeTab, qiblaOpen, menuOpen, notifDialogOpen, infoPage, aboutOpen, dedicationOpen, iosGuideOpen, exitConfirmOpen, miniWidgetOpen, updateDialogOpen]);
 
   // Android hardware / gesture back button handler
   useEffect(() => {
@@ -212,6 +227,10 @@ export default function App() {
       const s = navStateRef.current;
       if (s.exitConfirmOpen) {
         setExitConfirmOpen(false);
+        return;
+      }
+      if (s.updateDialogOpen) {
+        setUpdateDialogOpen(false);
         return;
       }
       if (s.menuOpen) {
@@ -435,12 +454,93 @@ export default function App() {
     refreshSchedule(location);
   }, [location, refreshSchedule]);
 
+  const runUpdateCheck = useCallback(
+    async (opts?: {force?: boolean; autoPopup?: boolean}) => {
+      setCheckingUpdate(true);
+      try {
+        const res = await checkForLatestUpdate({force: Boolean(opts?.force)});
+        setUpdateResult(res);
+        if (opts?.autoPopup && res.hasUpdate && res.latest && !isBuildDismissed(res.latest)) {
+          setUpdateDialogOpen(true);
+        }
+        return res;
+      } finally {
+        setCheckingUpdate(false);
+      }
+    },
+    []
+  );
+
+  // Automatic update check against latest GitHub build shortly after app opens
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (navigator.onLine !== false) {
+        runUpdateCheck({force: false, autoPopup: isNativeAndroid}).catch(() => {});
+      }
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [isNativeAndroid, runUpdateCheck]);
+
+  // Monitor Web/PWA Service Worker for newer web builds
+  useEffect(() => {
+    if (isNativeAndroid || !('serviceWorker' in navigator)) return;
+    let active = true;
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => {
+        if (!active || !reg) return;
+        if (reg.waiting) setPwaUpdateReady(true);
+        reg.addEventListener('updatefound', () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (active && worker.state === 'installed' && navigator.serviceWorker.controller) {
+              setPwaUpdateReady(true);
+            }
+          });
+        });
+        reg.update().catch(() => {});
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isNativeAndroid]);
+
+  const handleOpenUpdateCheck = useCallback(() => {
+    setUpdateDialogOpen(true);
+    runUpdateCheck({force: true, autoPopup: false}).catch(() => {});
+  }, [runUpdateCheck]);
+
+  const handleDismissUpdateBuild = useCallback(() => {
+    if (updateResult?.latest) {
+      dismissBuildUpdate(updateResult.latest);
+    }
+    setUpdateDialogOpen(false);
+  }, [updateResult]);
+
+  const handleReloadPwa = useCallback(async () => {
+    const triggered = await triggerPwaServiceWorkerUpdate();
+    if (triggered) {
+      window.setTimeout(() => window.location.reload(), 250);
+    } else {
+      window.location.reload();
+    }
+  }, []);
+
   const handlePullToRefresh = useCallback(async () => {
     resetTranslationCooldowns();
     window.dispatchEvent(new CustomEvent('ruang-ramadan:refresh'));
-    await refreshSchedule(location);
-    showToast('Data berhasil diperbarui.');
-  }, [location, refreshSchedule, showToast]);
+    const [res] = await Promise.all([
+      runUpdateCheck({force: true, autoPopup: false}).catch(() => null),
+      refreshSchedule(location),
+    ]);
+    if (res?.hasUpdate && res.latest) {
+      showToast(`Pembaruan baru v${res.latest.versionName} tersedia! Buka Menu → Cek Update.`);
+    } else {
+      showToast('Data berhasil diperbarui.');
+    }
+  }, [location, refreshSchedule, runUpdateCheck, showToast]);
 
   const calendarInfo = useMemo(() => getCalendarInfo(new Date(), location.timezone), [location.timezone]);
 
@@ -740,7 +840,8 @@ export default function App() {
             aboutOpen ||
             dedicationOpen ||
             iosGuideOpen ||
-            exitConfirmOpen
+            exitConfirmOpen ||
+            updateDialogOpen
           }
         >
         <div className="w-full max-w-[1060px] mx-auto px-4 sm:px-8 lg:px-12 flex-1 flex flex-col">
@@ -877,12 +978,20 @@ export default function App() {
         activeNotifCount={Object.values(notifSettings.prayers).filter(Boolean).length}
         sahurEnabled={notifSettings.sahur.enabled}
         sahurTime={notifSettings.sahur.time}
+        hasUpdate={Boolean(updateResult?.hasUpdate)}
+        pwaUpdateReady={pwaUpdateReady}
+        installedVersionLabel={
+          updateResult?.installed.isNativeAndroid && updateResult.installed.versionCode > 0
+            ? `v${updateResult.installed.versionName} (#${updateResult.installed.versionCode})`
+            : `v${APP_VERSION_NAME}`
+        }
         onOpenNotifSettings={() => {
           setNotifDialogTab('prayer');
           setNotifDialogOpen(true);
         }}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenInfoPage={(page) => setInfoPage(page)}
+        onOpenUpdateCheck={handleOpenUpdateCheck}
       />
       <NotificationSettingsDialog
         key={`${notifDialogOpen ? 'open' : 'closed'}-${notifDialogTab}`}
@@ -914,6 +1023,19 @@ export default function App() {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         onOpenDedication={() => setDedicationOpen(true)}
+        updateResult={updateResult}
+        checkingUpdate={checkingUpdate}
+        onCheckUpdate={handleOpenUpdateCheck}
+      />
+      <UpdateAvailableDialog
+        open={updateDialogOpen}
+        result={updateResult}
+        checking={checkingUpdate}
+        pwaUpdateReady={pwaUpdateReady}
+        onClose={() => setUpdateDialogOpen(false)}
+        onDismissBuild={handleDismissUpdateBuild}
+        onRecheck={() => runUpdateCheck({force: true, autoPopup: false})}
+        onReloadPwa={handleReloadPwa}
       />
       <DedicationDialog open={dedicationOpen} onClose={() => setDedicationOpen(false)} />
       <ExitConfirmDialog

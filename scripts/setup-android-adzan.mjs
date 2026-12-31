@@ -1954,6 +1954,34 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public String getAppVersionInfo() {
+            try {
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? pi.getLongVersionCode()
+                    : (long) pi.versionCode;
+                JSONObject obj = new JSONObject();
+                obj.put("versionName", pi.versionName != null ? pi.versionName : "2.0.0");
+                obj.put("versionCode", code);
+                return obj.toString();
+            } catch (Exception e) {
+                return "{\\\"versionName\\\":\\\"2.0.0\\\",\\\"versionCode\\\":0}";
+            }
+        }
+
+        @JavascriptInterface
+        public void openExternalUrl(String url) {
+            if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
         public void hideSplash() {
             // Kept as no-op because only the single native system splash is used
         }

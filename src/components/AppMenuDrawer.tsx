@@ -8,6 +8,7 @@ import {
   Info,
   Mail,
   MoonStar,
+  RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -20,9 +21,13 @@ interface AppMenuDrawerProps {
   activeNotifCount: number;
   sahurEnabled?: boolean;
   sahurTime?: string;
+  hasUpdate?: boolean;
+  pwaUpdateReady?: boolean;
+  installedVersionLabel?: string;
   onOpenNotifSettings: () => void;
   onOpenAbout: () => void;
   onOpenInfoPage: (page: InfoPageType) => void;
+  onOpenUpdateCheck: () => void;
 }
 
 function FacebookIcon({className = 'w-4 h-4'}: {className?: string}) {
@@ -145,9 +150,13 @@ export function AppMenuDrawer({
   activeNotifCount,
   sahurEnabled = false,
   sahurTime = '03:30',
+  hasUpdate = false,
+  pwaUpdateReady = false,
+  installedVersionLabel = 'v2.0.0',
   onOpenNotifSettings,
   onOpenAbout,
   onOpenInfoPage,
+  onOpenUpdateCheck,
 }: AppMenuDrawerProps) {
   if (!open) return null;
 
@@ -243,6 +252,22 @@ export function AppMenuDrawer({
                   onClick={() => {
                     onClose();
                     onOpenInfoPage('guide');
+                  }}
+                />
+                <MenuRow
+                  label="Cek Update"
+                  desc={
+                    pwaUpdateReady
+                      ? 'Versi web baru siap dimuat ulang'
+                      : hasUpdate
+                        ? 'Hasil build terbaru tersedia untuk diunduh'
+                        : `Versi ${installedVersionLabel} · cek hasil build terakhir`
+                  }
+                  badge={pwaUpdateReady || hasUpdate ? 'Baru' : undefined}
+                  Icon={RefreshCw}
+                  onClick={() => {
+                    onClose();
+                    onOpenUpdateCheck();
                   }}
                 />
                 <MenuRow
