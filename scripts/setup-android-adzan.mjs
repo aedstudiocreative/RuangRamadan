@@ -2113,8 +2113,21 @@ if (fs.existsSync(manifestPath)) {
     );
   }
 
+  // Hardening: disable ADB/cloud backup extraction & disallow cleartext HTTP traffic
+  const setAppAttr = (attrName, attrValue) => {
+    const attrRegex = new RegExp(`android:${attrName}="[^"]*"`);
+    if (attrRegex.test(manifest)) {
+      manifest = manifest.replace(attrRegex, `android:${attrName}="${attrValue}"`);
+    } else {
+      manifest = manifest.replace('<application', `<application\n        android:${attrName}="${attrValue}"`);
+    }
+  };
+  setAppAttr('allowBackup', 'false');
+  setAppAttr('fullBackupContent', 'false');
+  setAppAttr('usesCleartextTraffic', 'false');
+
   fs.writeFileSync(manifestPath, manifest, 'utf8');
-  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService & MurotalPlaybackService (mediaPlayback).');
+  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService, MurotalPlaybackService & hardening (allowBackup=false, usesCleartextTraffic=false).');
 }
 
 // 9. Patch Capacitor 9 Kotlin plugin files to delegate ruang_ramadan_adzan* directly
@@ -2267,9 +2280,54 @@ if (fs.existsSync(appGradlePath)) {
   let gradle = fs.readFileSync(appGradlePath, 'utf8');
   gradle = gradle.replace(/versionCode\s+\d+/g, `versionCode ${appVersionCode}`);
   gradle = gradle.replace(/versionName\s+"[^"]*"/g, `versionName "${appVersionName}"`);
+
+  // Enable R8 shrinking & obfuscation on release APK builds (keeps Capacitor & native bridges safe)
+  if (/release\s*\{[\s\S]*?minifyEnabled\s+(false|true)/.test(gradle)) {
+    gradle = gradle.replace(
+      /(release\s*\{[\s\S]*?)minifyEnabled\s+(?:false|true)/,
+      (m, prefix) => `${prefix}minifyEnabled true`
+    );
+    if (!/release\s*\{[\s\S]*?shrinkResources\s+true/.test(gradle)) {
+      gradle = gradle.replace(
+        /(release\s*\{[\s\S]*?minifyEnabled\s+true)/,
+        '$1\n            shrinkResources true'
+      );
+    }
+  }
+
   fs.writeFileSync(appGradlePath, gradle, 'utf8');
-  console.log(`android/app/build.gradle diperbarui: versionCode=${appVersionCode}, versionName="${appVersionName}".`);
+  console.log(`android/app/build.gradle diperbarui: versionCode=${appVersionCode}, versionName="${appVersionName}", release R8 minify/shrink aktif.`);
 }
+
+const proguardPath = path.join(androidDir, 'app', 'proguard-rules.pro');
+const proguardRules = `# Ruang Ramadan — R8/ProGuard keep rules for Capacitor & native audio services
+-keepattributes *Annotation*,JavascriptInterface,Signature,InnerClasses,EnclosingMethod
+
+# Keep JS bridge methods exposed to WebView
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep Capacitor core & plugins
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keep class org.json.** { *; }
+
+# Keep Android entry points declared in AndroidManifest.xml
+-keep class ${pkg}.MainActivity { *; }
+-keep class ${pkg}.MainActivity$AdzanJsBridge { *; }
+-keep class ${pkg}.AdzanPlaybackService { *; }
+-keep class ${pkg}.AdzanStopReceiver { *; }
+-keep class ${pkg}.MurotalPlaybackService { *; }
+-keep class ${pkg}.MurotalStopReceiver { *; }
+
+# Silence harmless warnings from optional dependencies
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn kotlin.annotations.**
+`;
+fs.writeFileSync(proguardPath, proguardRules, 'utf8');
+console.log('android/app/proguard-rules.pro diperbarui.');
 
 // 11. Sanity-check: ensure no duplicate <color name="..."> across res/values/*.xml
 const seenColors = new Map();
@@ -2283,6 +2341,117 @@ for (const file of fs.readdirSync(valuesDir).filter((f) => f.endsWith('.xml'))) 
     }
     seenColors.set(name, file);
   }
+}
+
+// 12. Harden dist/ bundle before "npx cap sync android" (web/PWA builds remain untouched)
+//     - Pack dist/data/*.json -> binary *.rrdat (matches src/services/localData.ts) and delete plaintext .json
+//     - Remove duplicate dist/audio/*.m4a (already embedded in Android res/raw/)
+//     - Remove non-APK files (*.zip, *.map, sw.js, workbox-*.js, assets/aistudio/)
+const distDir = path.join(root, 'dist');
+if (fs.existsSync(distDir)) {
+  const RRD_SEED = [
+    0x41, 0x45, 0x44, 0x52, 0x4d, 0x44, 0x4e, 0x32,
+    0x30, 0x32, 0x37, 0x21, 0x7e, 0x53, 0x39, 0x6b,
+  ];
+  const rrdKeyByte = (index, salt) => {
+    const k = RRD_SEED[index & 15];
+    const s = salt[index & 3];
+    return (k ^ ((s * 31 + index * 17) & 0xff) ^ ((index >>> 3) & 0xff)) & 0xff;
+  };
+  const deriveSalt = (name, len) => {
+    let h = 0x811c9dc5 ^ len;
+    for (let i = 0; i < name.length; i++) {
+      h ^= name.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return new Uint8Array([
+      h & 0xff,
+      (h >>> 8) & 0xff,
+      (h >>> 16) & 0xff,
+      (h >>> 24) & 0xff,
+    ]);
+  };
+  const encodeRrdat = (plainBuf, salt) => {
+    const out = Buffer.allocUnsafe(8 + plainBuf.length);
+    out[0] = 0x52; // R
+    out[1] = 0x52; // R
+    out[2] = 0x44; // D
+    out[3] = 0x31; // 1
+    out[4] = salt[0];
+    out[5] = salt[1];
+    out[6] = salt[2];
+    out[7] = salt[3];
+    for (let i = 0; i < plainBuf.length; i++) {
+      let b = (plainBuf[i] + ((i * 13 + salt[i & 3]) & 0xff)) & 0xff;
+      b = ((b & 0x0f) << 4) | ((b & 0xf0) >>> 4);
+      out[8 + i] = b ^ rrdKeyByte(i, salt);
+    }
+    return out;
+  };
+  const decodeRrdat = (binBuf) => {
+    const salt = binBuf.subarray(4, 8);
+    const out = Buffer.allocUnsafe(binBuf.length - 8);
+    for (let i = 0; i < out.length; i++) {
+      let b = binBuf[8 + i] ^ rrdKeyByte(i, salt);
+      b = ((b & 0x0f) << 4) | ((b & 0xf0) >>> 4);
+      out[i] = (b - ((i * 13 + salt[i & 3]) & 0xff)) & 0xff;
+    }
+    return out;
+  };
+
+  // 12a. Pack dist/data/*.json -> *.rrdat
+  const distDataDir = path.join(distDir, 'data');
+  if (fs.existsSync(distDataDir)) {
+    let packedCount = 0;
+    for (const file of fs.readdirSync(distDataDir)) {
+      if (!file.endsWith('.json')) continue;
+      const srcPath = path.join(distDataDir, file);
+      const plainBuf = fs.readFileSync(srcPath);
+      const baseName = file.slice(0, -5);
+      const salt = deriveSalt(baseName, plainBuf.length);
+      const encoded = encodeRrdat(plainBuf, salt);
+      const verify = decodeRrdat(encoded);
+      if (!verify.equals(plainBuf)) {
+        console.error(`ERROR: Round-trip verification failed for ${file}`);
+        process.exit(1);
+      }
+      fs.writeFileSync(path.join(distDataDir, `${baseName}.rrdat`), encoded);
+      fs.unlinkSync(srcPath);
+      packedCount++;
+    }
+    console.log(`APK hardening: ${packedCount} file dist/data/*.json dikemas menjadi biner *.rrdat (JSON polos dihapus).`);
+  }
+
+  // 12b. Remove duplicate dist/audio/ (already stored inside res/raw/)
+  const distAudioDir = path.join(distDir, 'audio');
+  if (fs.existsSync(distAudioDir)) {
+    fs.rmSync(distAudioDir, {recursive: true, force: true});
+    console.log('APK hardening: duplikat dist/audio/ dihapus (suara Sahur & Imsak dibaca dari Android res/raw/).');
+  }
+
+  // 12c. Remove non-APK artifacts (zip, source maps, dev screenshots, unused SW files)
+  const distAiStudioDir = path.join(distDir, 'assets', 'aistudio');
+  if (fs.existsSync(distAiStudioDir)) {
+    fs.rmSync(distAiStudioDir, {recursive: true, force: true});
+  }
+  const cleanExtra = (dir) => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        cleanExtra(full);
+      } else if (
+        entry.name.endsWith('.zip') ||
+        entry.name.endsWith('.map') ||
+        entry.name === 'sw.js' ||
+        entry.name === 'sw-adzan-handler.js' ||
+        /^workbox-.*\.js$/.test(entry.name)
+      ) {
+        fs.unlinkSync(full);
+      }
+    }
+  };
+  cleanExtra(distDir);
+  console.log('APK hardening: file non-APK (*.zip, *.map, sw.js, workbox-*, assets/aistudio/) dibersihkan dari dist/.');
 }
 
 console.log(`Konfigurasi Android Ruang Ramadan v${appVersionName} (code ${appVersionCode}) selesai.`);

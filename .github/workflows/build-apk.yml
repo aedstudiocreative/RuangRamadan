@@ -185,6 +185,21 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
+      - name: Verify hardened APK assets (no plaintext data/*.json or duplicate audio/)
+        run: |
+          ASSETS_PUB="android/app/src/main/assets/public"
+          echo "=== Hardened data bundles ==="
+          ls -lh "$ASSETS_PUB/data/"
+          if find "$ASSETS_PUB/data" -name "*.json" | grep -q .; then
+            echo "ERROR: Plaintext JSON masih ditemukan di $ASSETS_PUB/data/"
+            exit 1
+          fi
+          if [ -d "$ASSETS_PUB/audio" ]; then
+            echo "ERROR: Duplikat folder audio/ masih ditemukan di $ASSETS_PUB/audio/"
+            exit 1
+          fi
+          echo "OK: Semua dataset terkemas biner (.rrdat) dan tanpa duplikat audio/."
+
       - name: Verify Android version in build.gradle
         run: grep -E "versionCode|versionName|applicationId" android/app/build.gradle
 

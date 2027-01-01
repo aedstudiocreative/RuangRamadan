@@ -474,6 +474,9 @@ export async function playImsakAlarm(
   loopUntilStopped = true
 ): Promise<boolean> {
   stopAdzanAudio(false);
+  if (previewNativeImsak(trackId, volume)) {
+    return true;
+  }
   const src = getImsakAudioUrl(trackId);
   try {
     const cached = preloadedAudioMap.get(src);
@@ -518,6 +521,9 @@ export async function playSahurAlarm(
   loopUntilStopped = true
 ): Promise<boolean> {
   stopAdzanAudio(false);
+  if (previewNativeSahur(trackId, volume)) {
+    return true;
+  }
   const src = getSahurAudioUrl(trackId);
   try {
     const cached = preloadedAudioMap.get(src);

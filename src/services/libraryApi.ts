@@ -1,4 +1,5 @@
 import {Capacitor, CapacitorHttp} from '@capacitor/core';
+import {fetchLocalJson} from './localData';
 
 export interface HadithSectionMeta {
   id: number | string;
@@ -1094,9 +1095,7 @@ export async function translateTitlesBatch(
 export async function fetchHadithMeta(): Promise<HadithMetaIndex> {
   const key = 'hadith-meta';
   if (memCache.has(key)) return memCache.get(key) as HadithMetaIndex;
-  const res = await fetch(`${import.meta.env.BASE_URL}data/hadith-meta.json`);
-  if (!res.ok) throw new Error('Gagal memuat indeks kitab hadits.');
-  const data = (await res.json()) as HadithMetaIndex;
+  const data = await fetchLocalJson<HadithMetaIndex>('hadith-meta');
   memCache.set(key, data);
   return data;
 }
@@ -1161,19 +1160,6 @@ export async function fetchKitabCatalog(): Promise<KitabCatalog> {
   const key = 'kitab-catalog';
   if (memCache.has(key)) return memCache.get(key) as KitabCatalog;
 
-  const [indexRes, hikmahRes] = await Promise.all([
-    fetch(`${import.meta.env.BASE_URL}data/kitab-kuning-index.json`),
-    fetch(`${import.meta.env.BASE_URL}data/kitab-hikmah.json`).catch(() => null),
-  ]);
-  if (!indexRes.ok) throw new Error('Gagal memuat katalog Kitab Kuning.');
-
-  const raw = (await indexRes.json()) as {
-    source: string;
-    totalBooks: number;
-    subcategories: KitabSubcategory[];
-    books: Array<[number, number, string]>;
-  };
-
   interface RawHikmah {
     categories: Array<{id: string; label: string; desc: string}>;
     books: Array<{
@@ -1185,8 +1171,18 @@ export async function fetchKitabCatalog(): Promise<KitabCatalog> {
     }>;
   }
 
-  const hikmahRaw =
-    hikmahRes && hikmahRes.ok ? ((await hikmahRes.json()) as RawHikmah) : {categories: [], books: []};
+  const [raw, hikmahRaw] = await Promise.all([
+    fetchLocalJson<{
+      source: string;
+      totalBooks: number;
+      subcategories: KitabSubcategory[];
+      books: Array<[number, number, string]>;
+    }>('kitab-kuning-index'),
+    fetchLocalJson<RawHikmah>('kitab-hikmah').catch(() => ({
+      categories: [] as RawHikmah['categories'],
+      books: [] as RawHikmah['books'],
+    })),
+  ]);
   const hikmahById = new Map<number, RawHikmah['books'][number]>();
   const hikmahCatCounts: Record<string, number> = {};
   for (const h of hikmahRaw.books || []) {

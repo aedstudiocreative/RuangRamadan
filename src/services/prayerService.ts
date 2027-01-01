@@ -1,5 +1,6 @@
 import {DailyPrayerTimes, LocationState, PrayerCity} from '../types/ramadan';
 import {getLocalISODate} from '../data/dailyContent';
+import {fetchLocalJson} from './localData';
 
 const LOCATION_KEY = 'ruang-ramadan-location-v3';
 const CACHE_PREFIX = 'ruang-ramadan-schedule-cache-v2-';
@@ -62,13 +63,10 @@ function withPinnedMalangbong(list: PrayerCity[]): PrayerCity[] {
 export async function loadCities(): Promise<PrayerCity[]> {
   if (cachedCities) return cachedCities;
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/prayer-cities.json`);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data?.cities) && data.cities.length > 0) {
-        cachedCities = withPinnedMalangbong(data.cities);
-        return cachedCities;
-      }
+    const data = await fetchLocalJson<{cities?: PrayerCity[]}>('prayer-cities');
+    if (Array.isArray(data?.cities) && data.cities.length > 0) {
+      cachedCities = withPinnedMalangbong(data.cities);
+      return cachedCities;
     }
   } catch {
     // fallback below
