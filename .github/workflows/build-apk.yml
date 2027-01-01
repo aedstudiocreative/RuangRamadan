@@ -215,6 +215,16 @@ jobs:
           if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
             printf '%s' "$SIGNING_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/signing.keystore
             echo "Keystore permanen berhasil dimuat dari SIGNING_KEYSTORE_BASE64."
+
+            CERT_HEX=$(keytool -list -v -keystore android/app/signing.keystore -alias "$SIGNING_KEY_ALIAS" -storepass:env SIGNING_KEYSTORE_PASSWORD 2>/dev/null | grep -iE 'SHA256:' | head -n 1 | sed -E 's/.*SHA256:[[:space:]]*//' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')
+            MAIN_JAVA=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+            if [ -n "$CERT_HEX" ] && [ ${#CERT_HEX} -eq 64 ] && [ -n "$MAIN_JAVA" ]; then
+              sed -i -E "s/EXPECTED_SIGNER_SHA256 = \"[^\"]*\"/EXPECTED_SIGNER_SHA256 = \"${CERT_HEX}\"/" "$MAIN_JAVA"
+              grep -q "EXPECTED_SIGNER_SHA256 = \"${CERT_HEX}\"" "$MAIN_JAVA"
+              echo "Integritas tanda tangan APK diaktifkan di MainActivity.java (${CERT_HEX:0:12}…)."
+            else
+              echo "::warning::Gagal mengekstrak SHA-256 keystore — pengecekan tanda tangan runtime dilewati."
+            fi
           else
             keytool -genkeypair -noprompt \
               -keystore android/app/signing.keystore \

@@ -1,6 +1,9 @@
+import {useState} from 'react';
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   ExternalLink,
   RefreshCw,
@@ -10,6 +13,7 @@ import {
 import {
   formatBuildDate,
   formatBytes,
+  isAllowedUpdateUrl,
   openExternalUpdateUrl,
   UpdateCheckResult,
 } from '../services/updateService';
@@ -35,14 +39,28 @@ export function UpdateAvailableDialog({
   onRecheck,
   onReloadPwa,
 }: UpdateAvailableDialogProps) {
+  const [copiedSha, setCopiedSha] = useState(false);
+
   if (!open) return null;
 
   const latest = result?.latest || null;
   const installed = result?.installed;
+  const isOfficialDownload = Boolean(latest && isAllowedUpdateUrl(latest.downloadUrl));
   const isDirectApk =
-    Boolean(latest && latest.source !== 'actions' && /\.apk(\?|$)/i.test(latest.downloadUrl));
+    Boolean(isOfficialDownload && latest && latest.source !== 'actions' && /\.apk(\?|$)/i.test(latest.downloadUrl));
   const sizeLabel = formatBytes(latest?.apkSizeBytes);
   const dateLabel = formatBuildDate(latest?.builtAt);
+
+  const handleCopySha = async () => {
+    if (!latest?.sha256) return;
+    try {
+      await navigator.clipboard.writeText(latest.sha256);
+      setCopiedSha(true);
+      window.setTimeout(() => setCopiedSha(false), 1800);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
 
   return (
     <div
@@ -168,6 +186,36 @@ export function UpdateAvailableDialog({
                   </span>
                 </p>
               )}
+
+              {latest.sha256 && (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-2.5 py-2">
+                  <div className="min-w-0">
+                    <p className="text-[10.5px] font-semibold text-[var(--muted)]">
+                      Verifikasi SHA-256
+                    </p>
+                    <p className="font-mono-num text-[11px] font-bold text-[var(--text)] truncate">
+                      {latest.sha256.slice(0, 16)}…{latest.sha256.slice(-8)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopySha}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] font-semibold text-[var(--text)] hover:border-[var(--line-strong)] transition-colors"
+                  >
+                    {copiedSha ? (
+                      <>
+                        <Check className="w-3 h-3 text-[var(--mint)]" />
+                        <span>Disalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        <span>Salin</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -181,7 +229,7 @@ export function UpdateAvailableDialog({
 
           {/* Action buttons */}
           <div className="space-y-2">
-            {latest && (
+            {latest && isOfficialDownload && (
               <button
                 type="button"
                 onClick={() => openExternalUpdateUrl(latest.downloadUrl)}

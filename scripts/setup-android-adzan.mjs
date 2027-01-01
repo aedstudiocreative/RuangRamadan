@@ -1642,14 +1642,22 @@ public class MurotalPlaybackService extends Service {
 );
 
 // 7. Write MainActivity.java with AdzanJsBridge (muadzin settings + Murotal/Ruqyah background service bridge)
+const expectedSignerSha256 = (process.env.EXPECTED_SIGNER_SHA256 || '')
+  .replace(/[^a-fA-F0-9]/g, '')
+  .toUpperCase();
+
 if (mainActivityPath) {
   const updatedJava = `package ${pkg};
 
+import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -1657,6 +1665,7 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -1665,6 +1674,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import java.lang.ref.WeakReference;
+import java.security.MessageDigest;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
@@ -1676,6 +1686,7 @@ public class MainActivity extends BridgeActivity {
     private static final String KEY_SAHUR_VOLUME = "sahur_volume";
     private static final String KEY_IMSAK_TRACK = "imsak_track";
     private static final String KEY_IMSAK_VOLUME = "imsak_volume";
+    private static final String EXPECTED_SIGNER_SHA256 = "${expectedSignerSha256}";
     private static WeakReference<WebView> activeWebViewRef = new WeakReference<>(null);
     private int lastTopDp = 0;
     private int lastBottomDp = 0;
@@ -1692,9 +1703,61 @@ public class MainActivity extends BridgeActivity {
         });
     }
 
+    private boolean verifyApkSignature() {
+        if (EXPECTED_SIGNER_SHA256 == null || EXPECTED_SIGNER_SHA256.isEmpty()) {
+            return true;
+        }
+        try {
+            Signature[] signatures;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                PackageInfo pi = getPackageManager().getPackageInfo(
+                    getPackageName(),
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                );
+                if (pi.signingInfo == null) return false;
+                signatures = pi.signingInfo.hasMultipleSigners()
+                    ? pi.signingInfo.getApkContentsSigners()
+                    : pi.signingInfo.getSigningCertificateHistory();
+            } else {
+                PackageInfo pi = getPackageManager().getPackageInfo(
+                    getPackageName(),
+                    PackageManager.GET_SIGNATURES
+                );
+                signatures = pi.signatures;
+            }
+            if (signatures == null || signatures.length == 0) return false;
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            for (Signature sig : signatures) {
+                byte[] digest = md.digest(sig.toByteArray());
+                StringBuilder hex = new StringBuilder(digest.length * 2);
+                for (byte b : digest) {
+                    hex.append(String.format("%02X", b));
+                }
+                if (EXPECTED_SIGNER_SHA256.equalsIgnoreCase(hex.toString())) {
+                    return true;
+                }
+                md.reset();
+            }
+        } catch (Exception ignored) {
+            return false;
+        }
+        return false;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        if (!verifyApkSignature()) {
+            new AlertDialog.Builder(this)
+                .setTitle("Keaslian Aplikasi Tidak Terverifikasi")
+                .setMessage("Tanda tangan APK tidak cocok dengan rilis resmi Ruang Ramadan. Silakan unduh ulang dari halaman rilis resmi.")
+                .setCancelable(false)
+                .setPositiveButton("Tutup", (d, w) -> finishAffinity())
+                .show();
+            return;
+        }
+
         try {
             createAdzanNotificationChannels();
         } catch (Exception ignored) {}
@@ -1705,8 +1768,20 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception ignored) {}
 
         try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                WebView.setWebContentsDebuggingEnabled(false);
+            }
             if (bridge != null && bridge.getWebView() != null) {
                 WebView webView = bridge.getWebView();
+                WebSettings ws = webView.getSettings();
+                ws.setAllowFileAccess(false);
+                ws.setAllowContentAccess(false);
+                ws.setAllowFileAccessFromFileURLs(false);
+                ws.setAllowUniversalAccessFromFileURLs(false);
+                ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                ws.setSavePassword(false);
+                ws.setGeolocationEnabled(true);
+
                 activeWebViewRef = new WeakReference<>(webView);
                 webView.addJavascriptInterface(new AdzanJsBridge(), "RuangRamadanAdzan");
                 webView.postDelayed(() -> pushSafeAreaInsetsToWeb(lastTopDp, lastBottomDp), 350);
@@ -1971,7 +2046,7 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void openExternalUrl(String url) {
-            if (url == null || (!url.startsWith("https://") && !url.startsWith("http://"))) return;
+            if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> {
                 try {
                     Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
@@ -2113,7 +2188,24 @@ if (fs.existsSync(manifestPath)) {
     );
   }
 
-  // Hardening: disable ADB/cloud backup extraction & disallow cleartext HTTP traffic
+  // Create strict HTTPS-only network security config (blocks cleartext HTTP & untrusted user certs)
+  const xmlDir = path.join(resDir, 'xml');
+  ensureDir(xmlDir);
+  fs.writeFileSync(
+    path.join(xmlDir, 'network_security_config.xml'),
+    `<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
+`,
+    'utf8'
+  );
+
+  // Hardening: disable ADB/cloud backup extraction, disallow cleartext HTTP & attach networkSecurityConfig
   const setAppAttr = (attrName, attrValue) => {
     const attrRegex = new RegExp(`android:${attrName}="[^"]*"`);
     if (attrRegex.test(manifest)) {
@@ -2125,9 +2217,10 @@ if (fs.existsSync(manifestPath)) {
   setAppAttr('allowBackup', 'false');
   setAppAttr('fullBackupContent', 'false');
   setAppAttr('usesCleartextTraffic', 'false');
+  setAppAttr('networkSecurityConfig', '@xml/network_security_config');
 
   fs.writeFileSync(manifestPath, manifest, 'utf8');
-  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService, MurotalPlaybackService & hardening (allowBackup=false, usesCleartextTraffic=false).');
+  console.log('AndroidManifest.xml dikonfigurasi dengan AdzanPlaybackService, MurotalPlaybackService & hardening (allowBackup=false, usesCleartextTraffic=false, networkSecurityConfig).');
 }
 
 // 9. Patch Capacitor 9 Kotlin plugin files to delegate ruang_ramadan_adzan* directly
@@ -2452,6 +2545,32 @@ if (fs.existsSync(distDir)) {
   };
   cleanExtra(distDir);
   console.log('APK hardening: file non-APK (*.zip, *.map, sw.js, workbox-*, assets/aistudio/) dibersihkan dari dist/.');
+
+  // 12d. Strip console.*, debugger, and legal comments from dist/assets/*.js for APK builds only
+  const distAssetsDir = path.join(distDir, 'assets');
+  if (fs.existsSync(distAssetsDir)) {
+    try {
+      const esbuild = await import('esbuild');
+      let strippedCount = 0;
+      for (const file of fs.readdirSync(distAssetsDir)) {
+        if (!file.endsWith('.js')) continue;
+        const full = path.join(distAssetsDir, file);
+        const code = fs.readFileSync(full, 'utf8');
+        const transformed = esbuild.transformSync(code, {
+          loader: 'js',
+          minify: true,
+          legalComments: 'none',
+          drop: ['console', 'debugger'],
+          target: 'es2020',
+        });
+        fs.writeFileSync(full, transformed.code, 'utf8');
+        strippedCount++;
+      }
+      console.log(`APK hardening: ${strippedCount} bundle JS dibersihkan dari console.*/debugger & komentar.`);
+    } catch (err) {
+      console.warn('Peringatan: melewati penghapusan console.* JS (esbuild tidak tersedia):', err?.message || err);
+    }
+  }
 }
 
 console.log(`Konfigurasi Android Ruang Ramadan v${appVersionName} (code ${appVersionCode}) selesai.`);

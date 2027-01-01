@@ -11,6 +11,24 @@ export const ACTIONS_RUNS_API_URL = `https://api.github.com/repos/${GITHUB_REPO}
 export const RELEASES_PAGE_URL = `https://github.com/${GITHUB_REPO}/releases`;
 export const ACTIONS_PAGE_URL = `https://github.com/${GITHUB_REPO}/actions`;
 
+export function isAllowedUpdateUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'github.com') {
+      return parsed.pathname.toLowerCase().startsWith(`/${GITHUB_REPO.toLowerCase()}/`);
+    }
+    return (
+      host === 'objects.githubusercontent.com' ||
+      host === 'release-assets.githubusercontent.com'
+    );
+  } catch {
+    return false;
+  }
+}
+
 const LAST_CHECK_KEY = 'ruang-ramadan-update-last-check-v1';
 const DISMISSED_BUILD_KEY = 'ruang-ramadan-update-dismissed-v1';
 const AUTO_CHECK_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes
@@ -303,7 +321,12 @@ export async function checkForLatestUpdate(options?: {force?: boolean}): Promise
     `${LATEST_MANIFEST_URL}?${cacheBust}`,
     7500
   );
-  if (manifestRaw && manifestRaw.versionName && manifestRaw.downloadUrl) {
+  if (
+    manifestRaw &&
+    manifestRaw.versionName &&
+    manifestRaw.downloadUrl &&
+    isAllowedUpdateUrl(manifestRaw.downloadUrl)
+  ) {
     const latest: LatestBuildInfo = {
       source: 'manifest',
       versionName: String(manifestRaw.versionName).replace(/^v/i, ''),
@@ -321,9 +344,13 @@ export async function checkForLatestUpdate(options?: {force?: boolean}): Promise
       apkSizeBytes: manifestRaw.apkSizeBytes,
       sha256: manifestRaw.sha256,
       downloadUrl: manifestRaw.downloadUrl,
-      debugDownloadUrl: manifestRaw.debugDownloadUrl,
-      releaseUrl: manifestRaw.releaseUrl || RELEASES_PAGE_URL,
-      runUrl: manifestRaw.runUrl,
+      debugDownloadUrl: isAllowedUpdateUrl(manifestRaw.debugDownloadUrl)
+        ? manifestRaw.debugDownloadUrl
+        : undefined,
+      releaseUrl: isAllowedUpdateUrl(manifestRaw.releaseUrl)
+        ? manifestRaw.releaseUrl!
+        : RELEASES_PAGE_URL,
+      runUrl: isAllowedUpdateUrl(manifestRaw.runUrl) ? manifestRaw.runUrl : undefined,
       notes: manifestRaw.notes,
     };
     const result: UpdateCheckResult = {
@@ -437,7 +464,7 @@ export function formatBuildDate(iso?: string): string {
 }
 
 export function openExternalUpdateUrl(url: string) {
-  if (!url) return;
+  if (!url || !isAllowedUpdateUrl(url)) return;
   if (isNativeAndroid()) {
     try {
       const bridge = getNativeBridge();
